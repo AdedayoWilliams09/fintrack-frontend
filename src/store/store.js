@@ -1,0 +1,26 @@
+// FILE: frontend/src/store/store.js
+
+
+import { configureStore } from '@reduxjs/toolkit';
+import apiReducer from './apiSlice';
+
+/**
+ *  Redux Store Configuration
+ * 
+ *  Child Explanation:
+ * "This is like the main office where all the filing cabinets are kept.
+ * It's where all the information in your app lives."
+ * 
+ *  Technical Explanation:
+ * "configureStore creates the Redux store with best practices enabled by default
+ * (Redux DevTools, middleware, etc.)."
+ */
+
+export const store = configureStore({
+  reducer: {
+    api: apiReducer,
+  },
+  // DevTools is automatically enabled in development
+  devTools: process.env.NODE_ENV !== 'production',
+});
+

@@ -1,0 +1,120 @@
+# FinTrack Frontend
+
+##  Project Description
+
+This is the frontend for FinTrack, a personal finance tracker application. It provides a user interface for managing financial data.
+
+###  Simple Explanation
+
+"Think of this frontend as the dining room of a restaurant. It's where customers (users) sit, look at the menu (interface), and place orders (requests). The kitchen (backend) prepares the food and sends it back to the dining room."
+
+###  Technical Explanation
+
+"This is a React application built with Vite. It uses Tailwind CSS for styling, Redux Toolkit for state management, and Axios for API communication."
+
+##  Tech Stack
+
+- **React** v19.3.0+
+- **Vite** v7.3.1+
+- **Tailwind CSS** v4.2.1+
+- **Redux Toolkit** v2.5.0+
+- **Axios** v1.8.0+
+
+##  Setup Instructions
+
+### Prerequisites
+
+1. **Node.js** v22 or higher
+   ```bash
+   node --version
+
+   Installation
+
+   # 1. Clone the repository (if using Git)
+git clone <your-frontend-repo-url>
+cd frontend
+
+# 2. Install dependencies
+npm install
+
+# 3. Create environment file
+cp .env.example .env
+
+# 4. Edit .env with your values
+# VITE_API_URL=http://localhost:5000
+
+# 5. Start the development server
+npm run dev
+
+### Environment Variables
+Variable	Example	Purpose
+VITE_API_URL	http://localhost:5000	Backend API URL
+
+ ### Tailwind CSS Installation
+Tailwind CSS is installed with the @tailwindcss/vite plugin.
+
+Verification:
+
+Check package.json for tailwindcss@4.2.1 and @tailwindcss/vite
+
+Check vite.config.js for the tailwindcss plugin
+
+Check src/index.css for @import 'tailwindcss'
+
+ ### Testing Backend Connection
+Start the backend server first
+
+Start the frontend: npm run dev
+
+Open http://localhost:5173
+
+Click "Test Backend Connection" button
+
+Check browser console (F12 → Console)
+
+Expected Console Output:
+
+✅ Backend Connection Successful!
+📦 Response: {
+  success: true,
+  message: "API connection successful",
+  data: { ... }
+}
+
+
+ ### Troubleshooting
+Backend Connection Failed
+Error: Cannot connect to backend server
+
+Solution:
+
+Check if backend is running: curl http://localhost:5000/api/health
+
+Check VITE_API_URL in .env matches backend URL
+
+Check CORS configuration in backend
+
+### Tailwind CSS Not Working
+Issue: Classes not applying styles
+
+Solution:
+
+Check vite.config.js has tailwindcss() plugin
+
+Check src/index.css has @import 'tailwindcss'
+
+Restart development server
+
+### Port Already in Use
+Error: Port 5173 is already in use
+
+Solution: Change port in vite.config.js:
+
+javascript
+server: {
+  port: 5174 // Change to different port
+}
+
+Related Repositories
+
+- Backend Repository
