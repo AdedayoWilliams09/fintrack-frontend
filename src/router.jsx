@@ -1,0 +1,131 @@
+// FILE: frontend/src/router.jsx
+
+
+import { lazy, Suspense } from 'react';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import Spinner from './components/common/Spinner';
+
+//  Lazy load pages for better performance
+const HomePage = lazy(() => import('./pages/HomePage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const FeaturesPage = lazy(() => import('./pages/FeaturesPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const FAQPage = lazy(() => import('./pages/FAQPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+
+// 🌀 Loading fallback
+const LoadingFallback = () => (
+  <div className="min-h-screen flex items-center justify-center">
+    <Spinner size="lg" />
+  </div>
+);
+
+/**
+ *  Router Configuration
+ * 
+ *  Child Explanation:
+ * "This is like a map that shows which page to display for each URL.
+ * When someone goes to /, they see the HomePage. When they go to /about, they see AboutPage."
+ * 
+ *  Technical Explanation:
+ * "React Router configuration with lazy loading for code splitting.
+ * Each route is wrapped with Suspense for loading states."
+ */
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <HomePage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/about',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <AboutPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/features',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <FeaturesPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/pricing',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <PricingPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/faq',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <FAQPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/contact',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <ContactPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/privacy',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <PrivacyPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/terms',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <TermsPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/login',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <LoginPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/register',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <RegisterPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/404',
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <div>404 - Page Not Found</div>
+      </Suspense>
+    ),
+  },
+  {
+    path: '*',
+    element: <Navigate to="/404" replace />,
+  },
+]);

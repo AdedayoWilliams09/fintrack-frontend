@@ -1,29 +1,35 @@
 // FILE: frontend/src/main.jsx
-
+// MODIFIED: Add Router and Helmet
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-redux';
+import { RouterProvider } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
 import { store } from './store/store.js';
-import App from './App.jsx';
+import { router } from './router.jsx';
 import './index.css';
 
 /**
  *  Application Entry Point
  * 
  *  Child Explanation:
- * "This is like the front door of your house. It's where everything starts.
- * The Provider is like a power plug that gives Redux electricity to work."
+ * "This is like the front door of the house. It sets everything up:
+ * - Redux: The filing cabinet for data
+ * - Router: The map for navigation
+ * - Helmet: The name tags for each page"
  * 
  *  Technical Explanation:
- * "The Provider component makes the Redux store available to all components
- * in the component tree using React Context."
+ * "The entry point wraps the app with providers for Redux,
+ * React Router, and Helmet for SEO."
  */
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Provider store={store}>
-      <App />
-    </Provider>
+    <HelmetProvider>
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>
+    </HelmetProvider>
   </React.StrictMode>,
 );

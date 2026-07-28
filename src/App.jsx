@@ -1,7 +1,6 @@
 // FILE: frontend/src/App.jsx
 
 
-import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { testBackendConnection, selectTestStatus, resetTestStatus } from './store/apiSlice';
 
