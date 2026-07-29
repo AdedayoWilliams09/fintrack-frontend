@@ -17,7 +17,7 @@ const TermsPage = lazy(() => import('./pages/TermsPage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 
-// 🌀 Loading fallback
+//  Loading fallback
 const LoadingFallback = () => (
   <div className="min-h-screen flex items-center justify-center">
     <Spinner size="lg" />
