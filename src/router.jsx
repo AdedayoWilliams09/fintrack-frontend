@@ -16,6 +16,7 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 
 //  Loading fallback
 const LoadingFallback = () => (
@@ -88,7 +89,7 @@ export const router = createBrowserRouter([
     path: '/privacy',
     element: (
       <Suspense fallback={<LoadingFallback />}>
-        <PrivacyPage />
+        <PrivacyPolicyPage />
       </Suspense>
     ),
   },
