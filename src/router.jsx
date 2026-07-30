@@ -4,6 +4,8 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import Spinner from './components/common/Spinner';
+import RootLayout from './components/layout/RootLayout';
+
 
 //  Lazy load pages for better performance
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -38,6 +40,9 @@ const LoadingFallback = () => (
  */
 export const router = createBrowserRouter([
   {
+    element: <RootLayout />,
+    children: [
+      {
     path: '/',
     element: (
       <Suspense fallback={<LoadingFallback />}>
@@ -128,5 +133,7 @@ export const router = createBrowserRouter([
   {
     path: '*',
     element: <Navigate to="/404" replace />,
+  },
+    ],
   },
 ]);
