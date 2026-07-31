@@ -3,6 +3,7 @@
 
 import { configureStore } from '@reduxjs/toolkit';
 import apiReducer from './apiSlice';
+import authReducer from './authSlice';
 
 /**
  *  Redux Store Configuration
@@ -19,6 +20,7 @@ import apiReducer from './apiSlice';
 export const store = configureStore({
   reducer: {
     api: apiReducer,
+    auth: authReducer,
   },
   // DevTools is automatically enabled in development
   devTools: process.env.NODE_ENV !== 'production',

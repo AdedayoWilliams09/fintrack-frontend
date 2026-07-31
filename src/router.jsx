@@ -5,6 +5,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import Spinner from './components/common/Spinner';
 import RootLayout from './components/layout/RootLayout';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 
 
 //  Lazy load pages for better performance
@@ -19,6 +20,7 @@ const TermsPage = lazy(() => import('./pages/TermsPage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 
 //  Loading fallback
 const LoadingFallback = () => (
@@ -122,6 +124,19 @@ export const router = createBrowserRouter([
       </Suspense>
     ),
   },
+
+ // Protected Routes
+  {
+    path: '/dashboard',
+    element: (
+      <ProtectedRoute>
+        <Suspense fallback={<LoadingFallback />}>
+          <DashboardPage />
+        </Suspense>
+      </ProtectedRoute>
+    ),
+  },
+
   {
     path: '/404',
     element: (
