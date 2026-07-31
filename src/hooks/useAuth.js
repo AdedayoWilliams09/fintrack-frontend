@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { 
   login, 
+  register,
   logout, 
   refreshToken, 
   clearError,
@@ -46,6 +47,16 @@ export const useAuth = () => {
     }
   };
 
+   const handleRegister = async (userData, redirectTo = '/dashboard') => {
+    try {
+      const result = await dispatch(register(userData)).unwrap();
+      navigate(redirectTo);
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  };
+
   const handleLogout = async (redirectTo = '/login') => {
     try {
       await dispatch(logout()).unwrap();
@@ -76,6 +87,7 @@ export const useAuth = () => {
     isLoading,
     error,
     login: handleLogin,
+    register: handleRegister, 
     logout: handleLogout,
     refreshToken: handleRefreshToken,
     clearError: handleClearError,

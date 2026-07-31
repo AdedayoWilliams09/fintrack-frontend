@@ -25,7 +25,17 @@ const isDemoMode = () => {
   return true;
 };
 
-// 🚀 Login Thunk
+/**
+ * 🚀 Login Async Thunk (with Demo Mode)
+ * 
+ * 🧒 Child Explanation:
+ * "This tries to log you in. If we're in demo mode, it pretends to log you in 
+ * without actually talking to a real server. This lets you test the app."
+ * 
+ * 👨‍💻 Technical Explanation:
+ * "Async thunk that makes a POST request to /api/auth/login with credentials. 
+ * In demo mode, it simulates a successful login without making API calls."
+ */
 export const login = createAsyncThunk(
   'auth/login',
   async (credentials, { rejectWithValue }) => {
@@ -72,7 +82,82 @@ export const login = createAsyncThunk(
   }
 );
 
-// 🚀 Logout Thunk - FIXED
+/**
+ * 🚀 Register Async Thunk (with Demo Mode)
+ * 
+ * 🧒 Child Explanation:
+ * "This sends a message to the backend saying 'I want to join!'
+ * If the backend says yes, it creates a new account and logs you in."
+ * 
+ * 👨‍💻 Technical Explanation:
+ * "Async thunk that makes a POST request to /api/auth/register with user data."
+ */
+export const register = createAsyncThunk(
+  'auth/register',
+  async (userData, { rejectWithValue }) => {
+    // 🎯 DEMO MODE: Simulate registration
+    if (isDemoMode()) {
+      console.log('🔐 Demo Mode: Simulating registration for', userData.email);
+      
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Check if email already exists (simulate duplicate check)
+      const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
+      if (existingUsers.some(u => u.email === userData.email)) {
+        return rejectWithValue('This email is already registered. Please use a different email or login.');
+      }
+      
+      // Create new user
+      const newUser = {
+        id: 'demo-user-' + Date.now(),
+        name: userData.name,
+        email: userData.email,
+        role: 'user',
+        plan: 'free',
+        createdAt: new Date().toISOString(),
+      };
+      
+      // Save to demo users list
+      existingUsers.push(newUser);
+      localStorage.setItem('demoUsers', JSON.stringify(existingUsers));
+      
+      const demoToken = 'demo-jwt-token-' + Date.now();
+      
+      // Save to localStorage
+      localStorage.setItem('accessToken', demoToken);
+      localStorage.setItem('user', JSON.stringify(newUser));
+      
+      return { token: demoToken, user: newUser };
+    }
+    
+    // 🔒 REAL MODE: Call actual API
+    try {
+      const response = await api.post('/auth/register', userData);
+      const { token, user } = response.data;
+      
+      localStorage.setItem('accessToken', token);
+      localStorage.setItem('user', JSON.stringify(user));
+      
+      return { token, user };
+    } catch (error) {
+      if (error.response) {
+        return rejectWithValue(error.response.data.message || 'Registration failed');
+      }
+      return rejectWithValue('Network error. Please try again.');
+    }
+  }
+);
+
+/**
+ * 🚀 Logout Async Thunk
+ * 
+ * 🧒 Child Explanation:
+ * "This forgets who's logged in and clears their information."
+ * 
+ * 👨‍💻 Technical Explanation:
+ * "Clears authentication state and removes tokens from localStorage."
+ */
 export const logout = createAsyncThunk(
   'auth/logout',
   async (_, { rejectWithValue }) => {
@@ -104,7 +189,15 @@ export const logout = createAsyncThunk(
   }
 );
 
-// 🚀 Refresh Token Thunk
+/**
+ * 🚀 Refresh Token Async Thunk
+ * 
+ * 🧒 Child Explanation:
+ * "This gets a new pass if the old one expires."
+ * 
+ * 👨‍💻 Technical Explanation:
+ * "Refreshes the JWT token when it expires."
+ */
 export const refreshToken = createAsyncThunk(
   'auth/refreshToken',
   async (_, { rejectWithValue }) => {
@@ -134,7 +227,9 @@ export const refreshToken = createAsyncThunk(
   }
 );
 
-// 📦 Auth Slice
+/**
+ * 📦 Auth Slice
+ */
 const authSlice = createSlice({
   name: 'auth',
   initialState: {
@@ -175,6 +270,23 @@ const authSlice = createSlice({
         state.isLoading = false;
         state.isAuthenticated = false;
         state.error = action.payload || 'Login failed';
+      })
+      // Register
+      .addCase(register.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(register.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.isAuthenticated = true;
+        state.user = action.payload.user;
+        state.token = action.payload.token;
+        state.error = null;
+      })
+      .addCase(register.rejected, (state, action) => {
+        state.isLoading = false;
+        state.isAuthenticated = false;
+        state.error = action.payload || 'Registration failed';
       })
       // Logout
       .addCase(logout.pending, (state) => {
