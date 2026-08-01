@@ -24,6 +24,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 
 
 
@@ -167,6 +168,17 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
   },
+
+  {
+  path: '/onboarding',
+  element: (
+    <ProtectedRoute>
+      <Suspense fallback={<LoadingFallback />}>
+        <OnboardingPage />
+      </Suspense>
+    </ProtectedRoute>
+  ),
+},
 
   {
     path: '/404',
