@@ -1,11 +1,11 @@
 // FILE: frontend/src/hooks/useAuth.js
 
-
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { 
   login, 
   register,
+  forgotPassword,
   logout, 
   refreshToken, 
   clearError,
@@ -17,14 +17,14 @@ import {
 } from '../store/authSlice';
 
 /**
- *  Auth Hook
+ * 🔐 Auth Hook
  * 
- *  Child Explanation:
- * "This is like a remote control for logging in and out.
- * It gives you buttons to press: login, logout, and check if someone is logged in."
+ * 🧒 Child Explanation:
+ * "This is like a remote control for logging in, registering, resetting passwords, and logging out.
+ * It gives you easy buttons to press in your components."
  * 
- *  Technical Explanation:
- * "Custom hook that provides authentication state and functions."
+ * 👨‍💻 Technical Explanation:
+ * "Custom hook that provides authentication state and async action dispatcher functions."
  */
 export const useAuth = () => {
   const dispatch = useDispatch();
@@ -42,15 +42,23 @@ export const useAuth = () => {
       navigate(redirectTo);
       return result;
     } catch (error) {
-      // Error is handled by the slice
       throw error;
     }
   };
 
-   const handleRegister = async (userData, redirectTo = '/dashboard') => {
+  const handleRegister = async (userData, redirectTo = '/dashboard') => {
     try {
       const result = await dispatch(register(userData)).unwrap();
       navigate(redirectTo);
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  const handleForgotPassword = async (email) => {
+    try {
+      const result = await dispatch(forgotPassword(email)).unwrap();
       return result;
     } catch (error) {
       throw error;
@@ -62,7 +70,6 @@ export const useAuth = () => {
       await dispatch(logout()).unwrap();
       navigate(redirectTo);
     } catch (error) {
-      // Error is handled by the slice
       throw error;
     }
   };
@@ -72,7 +79,6 @@ export const useAuth = () => {
       const result = await dispatch(refreshToken()).unwrap();
       return result;
     } catch (error) {
-      // Error is handled by the slice
       throw error;
     }
   };
@@ -82,14 +88,18 @@ export const useAuth = () => {
   };
 
   return {
+    auth,
     user,
     isAuthenticated,
     isLoading,
     error,
     login: handleLogin,
-    register: handleRegister, 
+    register: handleRegister,
+    forgotPassword: handleForgotPassword,
     logout: handleLogout,
     refreshToken: handleRefreshToken,
     clearError: handleClearError,
   };
 };
+
+export default useAuth;

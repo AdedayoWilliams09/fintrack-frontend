@@ -21,6 +21,7 @@ const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 
 //  Loading fallback
 const LoadingFallback = () => (
@@ -124,6 +125,14 @@ export const router = createBrowserRouter([
       </Suspense>
     ),
   },
+  {
+  path: '/forgot-password',
+  element: (
+    <Suspense fallback={<LoadingFallback />}>
+      <ForgotPasswordPage />
+    </Suspense>
+  ),
+},
 
  // Protected Routes
   {

@@ -150,6 +150,51 @@ export const register = createAsyncThunk(
 );
 
 /**
+ * 🚀 Forgot Password Async Thunk (with Demo Mode)
+ * 
+ * 🧒 Child Explanation:
+ * "This sends a reset email request when you forget your secret password."
+ * 
+ * 👨‍💻 Technical Explanation:
+ * "Async thunk that makes a POST request to /api/auth/forgot-password with an email."
+ */
+export const forgotPassword = createAsyncThunk(
+  'auth/forgotPassword',
+  async (email, { rejectWithValue }) => {
+    // 🎯 DEMO MODE: Simulate sending reset email
+    if (isDemoMode()) {
+      console.log('🔐 Demo Mode: Simulating password reset for', email);
+      
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      // Check if email exists in demo users
+      const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
+      const userExists = existingUsers.some(u => u.email === email);
+      
+      if (!userExists) {
+        // In demo mode, show success anyway to prevent email enumeration
+        console.log('🔐 Demo Mode: Email not found, but showing success for security');
+      }
+      
+      // Always return success in demo mode
+      return { message: 'Password reset link sent to your email' };
+    }
+    
+    // 🔒 REAL MODE: Call actual API
+    try {
+      const response = await api.post('/auth/forgot-password', { email });
+      return response.data;
+    } catch (error) {
+      if (error.response) {
+        return rejectWithValue('If an account exists with this email, a reset link will be sent.');
+      }
+      return rejectWithValue('Network error. Please try again.');
+    }
+  }
+);
+
+/**
  * 🚀 Logout Async Thunk
  * 
  * 🧒 Child Explanation:
@@ -167,7 +212,6 @@ export const logout = createAsyncThunk(
         try {
           await api.post('/auth/logout');
         } catch (apiError) {
-          // If API call fails, still clear localStorage
           console.log('Logout API call failed, but clearing local session anyway');
         }
       }
@@ -179,7 +223,6 @@ export const logout = createAsyncThunk(
       
       return null;
     } catch (error) {
-      // Even if everything fails, clear localStorage
       localStorage.removeItem('accessToken');
       localStorage.removeItem('user');
       localStorage.removeItem('refreshToken');
@@ -287,6 +330,19 @@ const authSlice = createSlice({
         state.isLoading = false;
         state.isAuthenticated = false;
         state.error = action.payload || 'Registration failed';
+      })
+      // Forgot Password
+      .addCase(forgotPassword.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(forgotPassword.fulfilled, (state) => {
+        state.isLoading = false;
+        state.error = null;
+      })
+      .addCase(forgotPassword.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload || 'Failed to send password reset email';
       })
       // Logout
       .addCase(logout.pending, (state) => {
