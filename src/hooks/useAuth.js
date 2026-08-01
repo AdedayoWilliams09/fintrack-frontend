@@ -7,6 +7,7 @@ import {
   register,
   forgotPassword,
   resetPassword,
+  verifyEmail,
   logout,
   refreshToken,
   clearError,
@@ -77,6 +78,15 @@ export const useAuth = () => {
     }
   };
 
+   const handleVerifyEmail = async (token) => {
+    try {
+      const result = await dispatch(verifyEmail(token)).unwrap();
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  };
+
   const handleLogout = async (redirectTo = "/login") => {
     try {
       await dispatch(logout()).unwrap();
@@ -109,6 +119,7 @@ export const useAuth = () => {
     register: handleRegister,
     forgotPassword: handleForgotPassword,
     resetPassword: handleResetPassword,
+    verifyEmail: handleVerifyEmail,
     logout: handleLogout,
     refreshToken: handleRefreshToken,
     clearError: handleClearError,

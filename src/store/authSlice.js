@@ -1,3 +1,5 @@
+// FILE: frontend/src/store/authSlice.js
+
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../utils/axiosConfig';
 
@@ -221,6 +223,67 @@ export const resetPassword = createAsyncThunk(
 );
 
 /**
+ * 🚀 Verify Email Async Thunk (with Demo Mode)
+ */
+export const verifyEmail = createAsyncThunk(
+  'auth/verifyEmail',
+  async (token, { rejectWithValue }) => {
+    // 🎯 DEMO MODE: Simulate email verification
+    if (isDemoMode()) {
+      console.log('🔐 Demo Mode: Simulating email verification with token:', token);
+      
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      // Validate token (demo mode)
+      if (token === 'invalid-token' || token === 'expired-token') {
+        return rejectWithValue('Invalid or expired verification link. Please request a new one.');
+      }
+      
+      // Get user from localStorage (demo)
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+      if (user) {
+        // Update user as verified
+        user.isVerified = true;
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        // Also update in demo users list
+        const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
+        const userIndex = existingUsers.findIndex(u => u.email === user.email);
+        if (userIndex !== -1) {
+          existingUsers[userIndex].isVerified = true;
+          localStorage.setItem('demoUsers', JSON.stringify(existingUsers));
+        }
+      }
+      
+      return { 
+        message: 'Email verified successfully! Your account is now active.',
+        user: user || { email: 'demo@fintrack.com', isVerified: true }
+      };
+    }
+    
+    // 🔒 REAL MODE: Call actual API
+    try {
+      const response = await api.get(`/auth/verify-email/${token}`);
+      
+      // Update user in localStorage if logged in
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+      if (user) {
+        user.isVerified = true;
+        localStorage.setItem('user', JSON.stringify(user));
+      }
+      
+      return response.data;
+    } catch (error) {
+      if (error.response) {
+        return rejectWithValue(error.response.data.message || 'Email verification failed');
+      }
+      return rejectWithValue('Network error. Please try again.');
+    }
+  }
+);
+
+/**
  * 🚀 Logout Async Thunk
  */
 export const logout = createAsyncThunk(
@@ -368,6 +431,22 @@ const authSlice = createSlice({
       .addCase(resetPassword.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload || 'Failed to reset password';
+      })
+      // Verify Email
+      .addCase(verifyEmail.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(verifyEmail.fulfilled, (state, action) => {
+        state.isLoading = false;
+        if (state.user) {
+          state.user.isVerified = true;
+        }
+        state.error = null;
+      })
+      .addCase(verifyEmail.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload || 'Failed to verify email';
       })
       // Logout
       .addCase(logout.pending, (state) => {
