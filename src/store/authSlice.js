@@ -1,5 +1,3 @@
-// FILE: frontend/src/store/authSlice.js
-
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../utils/axiosConfig';
 
@@ -27,14 +25,6 @@ const isDemoMode = () => {
 
 /**
  * 🚀 Login Async Thunk (with Demo Mode)
- * 
- * 🧒 Child Explanation:
- * "This tries to log you in. If we're in demo mode, it pretends to log you in 
- * without actually talking to a real server. This lets you test the app."
- * 
- * 👨‍💻 Technical Explanation:
- * "Async thunk that makes a POST request to /api/auth/login with credentials. 
- * In demo mode, it simulates a successful login without making API calls."
  */
 export const login = createAsyncThunk(
   'auth/login',
@@ -84,13 +74,6 @@ export const login = createAsyncThunk(
 
 /**
  * 🚀 Register Async Thunk (with Demo Mode)
- * 
- * 🧒 Child Explanation:
- * "This sends a message to the backend saying 'I want to join!'
- * If the backend says yes, it creates a new account and logs you in."
- * 
- * 👨‍💻 Technical Explanation:
- * "Async thunk that makes a POST request to /api/auth/register with user data."
  */
 export const register = createAsyncThunk(
   'auth/register',
@@ -99,16 +82,13 @@ export const register = createAsyncThunk(
     if (isDemoMode()) {
       console.log('🔐 Demo Mode: Simulating registration for', userData.email);
       
-      // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      // Check if email already exists (simulate duplicate check)
       const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
       if (existingUsers.some(u => u.email === userData.email)) {
         return rejectWithValue('This email is already registered. Please use a different email or login.');
       }
       
-      // Create new user
       const newUser = {
         id: 'demo-user-' + Date.now(),
         name: userData.name,
@@ -118,13 +98,11 @@ export const register = createAsyncThunk(
         createdAt: new Date().toISOString(),
       };
       
-      // Save to demo users list
       existingUsers.push(newUser);
       localStorage.setItem('demoUsers', JSON.stringify(existingUsers));
       
       const demoToken = 'demo-jwt-token-' + Date.now();
       
-      // Save to localStorage
       localStorage.setItem('accessToken', demoToken);
       localStorage.setItem('user', JSON.stringify(newUser));
       
@@ -151,12 +129,6 @@ export const register = createAsyncThunk(
 
 /**
  * 🚀 Forgot Password Async Thunk (with Demo Mode)
- * 
- * 🧒 Child Explanation:
- * "This sends a reset email request when you forget your secret password."
- * 
- * 👨‍💻 Technical Explanation:
- * "Async thunk that makes a POST request to /api/auth/forgot-password with an email."
  */
 export const forgotPassword = createAsyncThunk(
   'auth/forgotPassword',
@@ -165,19 +137,15 @@ export const forgotPassword = createAsyncThunk(
     if (isDemoMode()) {
       console.log('🔐 Demo Mode: Simulating password reset for', email);
       
-      // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      // Check if email exists in demo users
       const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
       const userExists = existingUsers.some(u => u.email === email);
       
       if (!userExists) {
-        // In demo mode, show success anyway to prevent email enumeration
         console.log('🔐 Demo Mode: Email not found, but showing success for security');
       }
       
-      // Always return success in demo mode
       return { message: 'Password reset link sent to your email' };
     }
     
@@ -195,19 +163,70 @@ export const forgotPassword = createAsyncThunk(
 );
 
 /**
+ * 🚀 Reset Password Async Thunk (with Demo Mode)
+ */
+export const resetPassword = createAsyncThunk(
+  'auth/resetPassword',
+  async ({ token, password }, { rejectWithValue }) => {
+    // 🎯 DEMO MODE: Simulate password reset
+    if (isDemoMode()) {
+      console.log('🔐 Demo Mode: Simulating password reset with token:', token);
+      
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      if (token === 'invalid-token' || token === 'expired-token') {
+        return rejectWithValue('Invalid or expired reset link. Please request a new one.');
+      }
+      
+      if (!token.startsWith('demo-reset-')) {
+        console.log('🔐 Demo Mode: Accepting token for demo purposes');
+      }
+      
+      const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
+      let user = existingUsers.find(u => u.email === 'demo@fintrack.com');
+      
+      if (!user && existingUsers.length > 0) {
+        user = existingUsers[0];
+      }
+      
+      if (!user) {
+        user = {
+          id: 'demo-user-' + Date.now(),
+          name: 'Demo User',
+          email: 'demo@fintrack.com',
+          role: 'user',
+          plan: 'free',
+        };
+        existingUsers.push(user);
+        localStorage.setItem('demoUsers', JSON.stringify(existingUsers));
+      }
+      
+      return { 
+        message: 'Password reset successful! You can now login with your new password.',
+        user: user
+      };
+    }
+    
+    // 🔒 REAL MODE: Call actual API
+    try {
+      const response = await api.post('/auth/reset-password', { token, password });
+      return response.data;
+    } catch (error) {
+      if (error.response) {
+        return rejectWithValue(error.response.data.message || 'Password reset failed');
+      }
+      return rejectWithValue('Network error. Please try again.');
+    }
+  }
+);
+
+/**
  * 🚀 Logout Async Thunk
- * 
- * 🧒 Child Explanation:
- * "This forgets who's logged in and clears their information."
- * 
- * 👨‍💻 Technical Explanation:
- * "Clears authentication state and removes tokens from localStorage."
  */
 export const logout = createAsyncThunk(
   'auth/logout',
   async (_, { rejectWithValue }) => {
     try {
-      // Only call API if NOT in demo mode
       if (!isDemoMode()) {
         try {
           await api.post('/auth/logout');
@@ -216,7 +235,6 @@ export const logout = createAsyncThunk(
         }
       }
       
-      // ALWAYS clear localStorage
       localStorage.removeItem('accessToken');
       localStorage.removeItem('user');
       localStorage.removeItem('refreshToken');
@@ -234,12 +252,6 @@ export const logout = createAsyncThunk(
 
 /**
  * 🚀 Refresh Token Async Thunk
- * 
- * 🧒 Child Explanation:
- * "This gets a new pass if the old one expires."
- * 
- * 👨‍💻 Technical Explanation:
- * "Refreshes the JWT token when it expires."
  */
 export const refreshToken = createAsyncThunk(
   'auth/refreshToken',
@@ -343,6 +355,19 @@ const authSlice = createSlice({
       .addCase(forgotPassword.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload || 'Failed to send password reset email';
+      })
+      // Reset Password
+      .addCase(resetPassword.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(resetPassword.fulfilled, (state) => {
+        state.isLoading = false;
+        state.error = null;
+      })
+      .addCase(resetPassword.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload || 'Failed to reset password';
       })
       // Logout
       .addCase(logout.pending, (state) => {

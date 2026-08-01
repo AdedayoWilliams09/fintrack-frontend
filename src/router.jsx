@@ -22,6 +22,9 @@ const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
+
+
 
 //  Loading fallback
 const LoadingFallback = () => (
@@ -130,6 +133,15 @@ export const router = createBrowserRouter([
   element: (
     <Suspense fallback={<LoadingFallback />}>
       <ForgotPasswordPage />
+    </Suspense>
+  ),
+},
+
+{
+  path: '/reset-password/:token',
+  element: (
+    <Suspense fallback={<LoadingFallback />}>
+      <ResetPasswordPage />
     </Suspense>
   ),
 },
