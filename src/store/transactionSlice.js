@@ -115,7 +115,7 @@ const saveLocalTransactions = (transactions) => {
   localStorage.setItem('transactions', JSON.stringify(transactions));
 };
 
-// Async thunks
+// 👈 Async thunks
 export const fetchTransactions = createAsyncThunk(
   'transactions/fetchAll',
   async (_, { rejectWithValue }) => {
@@ -133,6 +133,60 @@ export const fetchTransactions = createAsyncThunk(
   }
 );
 
+// 👈 ADD THIS: Add transaction thunk
+export const addTransaction = createAsyncThunk(
+  'transactions/add',
+  async (transactionData, { rejectWithValue }) => {
+    if (isDemoMode()) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const transactions = getLocalTransactions();
+      const roundedAmount = Math.round(transactionData.amount * 100) / 100;
+      const newTransaction = {
+        id: Date.now(),
+        ...transactionData,
+        amount: roundedAmount,
+        createdAt: new Date().toISOString(),
+      };
+      const updated = [newTransaction, ...transactions];
+      saveLocalTransactions(updated);
+      return { transaction: newTransaction };
+    }
+    try {
+      // Real API call will go here later
+      return { transaction: { ...transactionData, id: Date.now() } };
+    } catch (error) {
+      return rejectWithValue('Failed to add transaction');
+    }
+  }
+);
+
+
+export const updateTransaction = createAsyncThunk(
+  'transactions/update',
+  async ({ id, data }, { rejectWithValue }) => {
+    if (isDemoMode()) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const transactions = getLocalTransactions();
+      const index = transactions.findIndex(t => t.id === id);
+      if (index === -1) {
+        return rejectWithValue('Transaction not found');
+      }
+      const roundedAmount = Math.round(data.amount * 100) / 100;
+      const updated = [...transactions];
+      updated[index] = { ...updated[index], ...data, amount: roundedAmount };
+      saveLocalTransactions(updated);
+      return { transaction: updated[index] };
+    }
+    try {
+      // Real API call will go here later
+      return { transaction: { ...data, id } };
+    } catch (error) {
+      return rejectWithValue('Failed to update transaction');
+    }
+  }
+);
+
+// 👈 Keep this: Delete transaction thunk
 export const deleteTransaction = createAsyncThunk(
   'transactions/delete',
   async (id, { rejectWithValue }) => {
@@ -178,13 +232,11 @@ const transactionSlice = createSlice({
     setFilter: (state, action) => {
       state.filters = { ...state.filters, ...action.payload };
       state.pagination.currentPage = 1;
-      // ✅ FIX: Apply filters immediately
       transactionSlice.caseReducers.applyFilters(state);
     },
     clearFilters: (state) => {
       state.filters = initialState.filters;
       state.pagination.currentPage = 1;
-      // ✅ FIX: Apply filters immediately
       transactionSlice.caseReducers.applyFilters(state);
     },
     setPage: (state, action) => {
@@ -198,7 +250,6 @@ const transactionSlice = createSlice({
       let filtered = [...state.items];
       const { search, category, type, sortBy } = state.filters;
 
-      // Search filter - case insensitive
       if (search) {
         const searchLower = search.toLowerCase();
         filtered = filtered.filter(t => 
@@ -207,17 +258,14 @@ const transactionSlice = createSlice({
         );
       }
 
-      // Category filter
       if (category) {
         filtered = filtered.filter(t => t.category === category);
       }
 
-      // Type filter
       if (type) {
         filtered = filtered.filter(t => t.type === type);
       }
 
-      // Sorting
       switch (sortBy) {
         case 'date_desc':
           filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -242,6 +290,7 @@ const transactionSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // Fetch
       .addCase(fetchTransactions.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -249,16 +298,28 @@ const transactionSlice = createSlice({
       .addCase(fetchTransactions.fulfilled, (state, action) => {
         state.isLoading = false;
         state.items = action.payload.transactions;
-        // Apply filters after fetch
         transactionSlice.caseReducers.applyFilters(state);
       })
       .addCase(fetchTransactions.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload || 'Failed to fetch transactions';
       })
+      // Add
+      .addCase(addTransaction.fulfilled, (state, action) => {
+        state.items = [action.payload.transaction, ...state.items];
+        transactionSlice.caseReducers.applyFilters(state);
+      })
+      // Update
+      .addCase(updateTransaction.fulfilled, (state, action) => {
+        const index = state.items.findIndex(t => t.id === action.payload.transaction.id);
+        if (index !== -1) {
+          state.items[index] = action.payload.transaction;
+        }
+        transactionSlice.caseReducers.applyFilters(state);
+      })
+      // Delete
       .addCase(deleteTransaction.fulfilled, (state, action) => {
         state.items = state.items.filter(t => t.id !== action.payload.id);
-        // Apply filters after delete
         transactionSlice.caseReducers.applyFilters(state);
       });
   },

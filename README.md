@@ -878,6 +878,64 @@ server: {
 
 
 
+  
+
+## Add Transaction Page Implementation
+
+### Completed in This Phase
+
+**Page Added:** AddTransactionPage
+- Route: `/transactions/add` (Add)
+- Route: `/transactions/:id/edit` (Edit)
+
+**New Components Created:**
+1. `TransactionForm.jsx` - Reusable transaction form with validation
+
+**Features Added:**
+- Income/Expense type toggle
+- Amount field with validation
+- Description field
+- Category dropdown (dynamic based on type)
+- Date picker
+- Notes field (optional)
+- Form validation with Zod
+- Loading states
+- Success/Error handling
+- Edit existing transactions
+
+**Validation Rules:**
+- Type: Required (Income or Expense)
+- Amount: > 0, max 9,999,999.99
+- Description: 2-200 characters
+- Category: Required
+- Date: Required
+- Notes: Max 500 characters
+
+###  How to Test
+
+1. **Add Transaction:**
+   - Click "Add Income" or "Add Expense"
+   - Fill in the form
+   - Click "Save Transaction"
+   - Redirects to transactions list 
+
+2. **Edit Transaction:**
+   - Click the edit  icon on any transaction
+   - Form pre-fills with transaction data
+   - Update fields
+   - Click "Update Transaction"
+   - Changes appear in list 
+
+3. **Form Validation:**
+   - Submit empty form → errors appear
+   - Enter negative amount → error appears
+   - Enter short description → error appears
+
+
+
+
+
+
 
 
 

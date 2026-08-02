@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/TransactionsPage.jsx
-// CREATED: Basic structure
+// COMPLETE FIXED VERSION
 
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -11,13 +11,8 @@ import {
   FiX, 
   FiFilter,
   FiChevronDown,
-  FiChevronUp,
   FiEdit2,
-  FiTrash2,
-  FiCalendar,
-  FiDollarSign,
-  FiTag,
-  FiClock
+  FiTrash2
 } from 'react-icons/fi';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Button from '../components/common/Button';
@@ -34,6 +29,7 @@ import {
   selectIsLoading,
   selectError
 } from '../store/transactionSlice';
+import { formatCurrency } from '../utils/helpers';
 
 const TransactionsPage = () => {
   const dispatch = useDispatch();
@@ -81,12 +77,21 @@ const TransactionsPage = () => {
   };
 
   // Format currency
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount);
-  };
+  // const formatCurrency = (amount) => {
+  // Ensure amount is a number and round to 2 decimal places
+  // const numAmount = typeof amount === 'number' ? amount : parseFloat(amount);
+  // if (isNaN(numAmount)) return '$0.00';
+
+  // Round to 2 decimal places to avoid floating point issues
+  // const rounded = Math.round(numAmount * 100) / 100;
+  
+//   return new Intl.NumberFormat('en-US', {
+//     style: 'currency',
+//     currency: 'USD',
+//     minimumFractionDigits: 2,
+//     maximumFractionDigits: 2,
+//   }).format(rounded);
+// };
 
   // Format date
   const formatDate = (dateString) => {
@@ -139,13 +144,15 @@ const TransactionsPage = () => {
             Transactions
           </h1>
           <div className="flex flex-wrap gap-2">
-            <Link to="/transactions/add">
+            {/* ✅ FIXED: Add type=income to Add Income button */}
+            <Link to="/transactions/add?type=income">
               <Button variant="primary" size="sm">
                 <FiPlus className="w-4 h-4 mr-1" />
                 Add Income
               </Button>
             </Link>
-            <Link to="/transactions/add">
+            {/* ✅ FIXED: Add type=expense to Add Expense button */}
+            <Link to="/transactions/add?type=expense">
               <Button variant="outline" size="sm">
                 <FiPlus className="w-4 h-4 mr-1" />
                 Add Expense
@@ -295,7 +302,7 @@ const TransactionsPage = () => {
               <p className="text-gray-500 dark:text-gray-400 mb-4">
                 Start tracking your finances by adding your first transaction.
               </p>
-              <Link to="/transactions/add">
+              <Link to="/transactions/add?type=expense">
                 <Button variant="primary">
                   <FiPlus className="w-4 h-4 mr-1" />
                   Add Transaction
