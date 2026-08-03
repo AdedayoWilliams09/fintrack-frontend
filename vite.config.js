@@ -15,12 +15,16 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    rollupOptions: {
-      // 👈 ADD THIS to handle react-is
-      external: ['react-is'],
+    commonjsOptions: {
+      include: [/node_modules/],
     },
   },
   optimizeDeps: {
-    include: ['react-is'],
+    include: ['react-is', 'recharts'],
+  },
+  resolve: {
+    alias: {
+      'react-is': 'react-is/index.js',
+    },
   },
 })
