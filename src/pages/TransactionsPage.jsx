@@ -1,10 +1,10 @@
 // FILE: frontend/src/pages/TransactionsPage.jsx
-// COMPLETE FIXED VERSION
+// COMPLETE FIXED VERSION - Proper table alignment
 
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   FiPlus, 
   FiSearch, 
@@ -33,6 +33,7 @@ import { formatCurrency } from '../utils/helpers';
 
 const TransactionsPage = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const transactions = useSelector(selectFilteredTransactions);
   const pagination = useSelector(selectPagination);
   const filters = useSelector(selectFilters);
@@ -75,23 +76,6 @@ const TransactionsPage = () => {
       dispatch(deleteTransaction(id));
     }
   };
-
-  // Format currency
-  // const formatCurrency = (amount) => {
-  // Ensure amount is a number and round to 2 decimal places
-  // const numAmount = typeof amount === 'number' ? amount : parseFloat(amount);
-  // if (isNaN(numAmount)) return '$0.00';
-
-  // Round to 2 decimal places to avoid floating point issues
-  // const rounded = Math.round(numAmount * 100) / 100;
-  
-//   return new Intl.NumberFormat('en-US', {
-//     style: 'currency',
-//     currency: 'USD',
-//     minimumFractionDigits: 2,
-//     maximumFractionDigits: 2,
-//   }).format(rounded);
-// };
 
   // Format date
   const formatDate = (dateString) => {
@@ -144,14 +128,12 @@ const TransactionsPage = () => {
             Transactions
           </h1>
           <div className="flex flex-wrap gap-2">
-            {/* ✅ FIXED: Add type=income to Add Income button */}
             <Link to="/transactions/add?type=income">
               <Button variant="primary" size="sm">
                 <FiPlus className="w-4 h-4 mr-1" />
                 Add Income
               </Button>
             </Link>
-            {/* ✅ FIXED: Add type=expense to Add Expense button */}
             <Link to="/transactions/add?type=expense">
               <Button variant="outline" size="sm">
                 <FiPlus className="w-4 h-4 mr-1" />
@@ -311,7 +293,7 @@ const TransactionsPage = () => {
             </div>
           ) : (
             <>
-              {/* Desktop Table */}
+              {/* Desktop Table - FIXED: Proper alignment */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-gray-50 dark:bg-gray-700/50">
@@ -339,7 +321,11 @@ const TransactionsPage = () => {
                       const categoryColor = getCategoryColor(transaction.category);
                       
                       return (
-                        <tr key={transaction.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                        <tr 
+                          key={transaction.id} 
+                          className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer group"
+                          onClick={() => navigate(`/transactions/${transaction.id}`)}
+                        >
                           <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
                             {formatDate(transaction.date)}
                           </td>
@@ -358,13 +344,17 @@ const TransactionsPage = () => {
                             <div className="flex items-center justify-end gap-2">
                               <Link
                                 to={`/transactions/${transaction.id}/edit`}
-                                className="p-1 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                                className="p-1 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors opacity-0 group-hover:opacity-100"
+                                onClick={(e) => e.stopPropagation()}
                               >
                                 <FiEdit2 className="w-4 h-4" />
                               </Link>
                               <button
-                                onClick={() => handleDelete(transaction.id)}
-                                className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDelete(transaction.id);
+                                }}
+                                className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
                               >
                                 <FiTrash2 className="w-4 h-4" />
                               </button>
@@ -377,14 +367,18 @@ const TransactionsPage = () => {
                 </table>
               </div>
 
-              {/* Mobile Cards */}
+              {/* Mobile Cards - FIXED: Proper click handling */}
               <div className="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
                 {currentTransactions.map((transaction) => {
                   const isIncome = transaction.type === 'income';
                   const categoryColor = getCategoryColor(transaction.category);
                   
                   return (
-                    <div key={transaction.id} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                    <div 
+                      key={transaction.id} 
+                      className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer"
+                      onClick={() => navigate(`/transactions/${transaction.id}`)}
+                    >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
@@ -406,15 +400,19 @@ const TransactionsPage = () => {
                           <p className={`text-sm font-bold ${isIncome ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                             {isIncome ? '+' : '-'}{formatCurrency(transaction.amount)}
                           </p>
-                          <div className="flex items-center justify-end gap-2 mt-1">
+                          <div className="flex items-center justify-end gap-2 mt-1" onClick={(e) => e.stopPropagation()}>
                             <Link
                               to={`/transactions/${transaction.id}/edit`}
                               className="p-1 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                              onClick={(e) => e.stopPropagation()}
                             >
                               <FiEdit2 className="w-4 h-4" />
                             </Link>
                             <button
-                              onClick={() => handleDelete(transaction.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDelete(transaction.id);
+                              }}
                               className="p-1 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
                             >
                               <FiTrash2 className="w-4 h-4" />
