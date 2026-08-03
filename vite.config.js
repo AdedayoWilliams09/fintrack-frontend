@@ -15,5 +15,12 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    rollupOptions: {
+      // 👈 ADD THIS to handle react-is
+      external: ['react-is'],
+    },
+  },
+  optimizeDeps: {
+    include: ['react-is'],
   },
 })
