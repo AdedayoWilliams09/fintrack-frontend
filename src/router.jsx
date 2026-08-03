@@ -28,6 +28,7 @@ const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const TransactionsPage = lazy(() => import('./pages/TransactionsPage'));
 const AddTransactionPage = lazy(() => import('./pages/AddTransactionPage'));
 const TransactionDetailPage = lazy(() => import('./pages/TransactionDetailPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 
 
 
@@ -221,6 +222,17 @@ export const router = createBrowserRouter([
     <ProtectedRoute>
       <Suspense fallback={<LoadingFallback />}>
         <TransactionDetailPage />
+      </Suspense>
+    </ProtectedRoute>
+  ),
+},
+
+{
+  path: '/reports',
+  element: (
+    <ProtectedRoute>
+      <Suspense fallback={<LoadingFallback />}>
+        <ReportsPage />
       </Suspense>
     </ProtectedRoute>
   ),
