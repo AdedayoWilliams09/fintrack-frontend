@@ -13,4 +13,17 @@ export default defineConfig({
     open: true,
     host: true,
   },
+   build: {
+    outDir: 'dist',
+    // Force using Rollup instead of Rolldown
+    rollupOptions: {
+      external: ['@rolldown/binding-win32-x64-msvc'],
+    },
+  },
+  // Ensure esbuild is used
+  optimizeDeps: {
+    esbuildOptions: {
+      target: 'es2020',
+    },
+  },
 })
