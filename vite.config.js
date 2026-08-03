@@ -1,8 +1,8 @@
+// FILE: frontend/vite.config.js
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
@@ -13,17 +13,7 @@ export default defineConfig({
     open: true,
     host: true,
   },
-   build: {
+  build: {
     outDir: 'dist',
-    // Force using Rollup instead of Rolldown
-    rollupOptions: {
-      external: ['@rolldown/binding-win32-x64-msvc'],
-    },
-  },
-  // Ensure esbuild is used
-  optimizeDeps: {
-    esbuildOptions: {
-      target: 'es2020',
-    },
   },
 })
