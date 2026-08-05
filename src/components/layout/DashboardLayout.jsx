@@ -1,5 +1,5 @@
 // FILE: frontend/src/components/layout/DashboardLayout.jsx
-// COMPLETE FIXED VERSION - NO EXTRA SPACING
+// FIXED: Display avatar from localStorage
 
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -16,7 +16,8 @@ import {
   FiSun,
   FiMoon,
   FiDollarSign,
-  FiBell
+  FiBell,
+  FiUser
 } from 'react-icons/fi';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
@@ -27,16 +28,41 @@ const navItems = [
   { path: '/reports', label: 'Reports', icon: FiPieChart },
   { path: '/budget', label: 'Budget', icon: FiTarget },
   { path: '/savings', label: 'Savings', icon: FiDollarSign },
+  { path: '/profile', label: 'Profile', icon: FiUser },
   { path: '/settings', label: 'Settings', icon: FiSettings },
 ];
 
 const DashboardLayout = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1024);
+  const [avatar, setAvatar] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+
+  // ✅ Load avatar from localStorage
+  useEffect(() => {
+    const savedAvatar = localStorage.getItem('userAvatar');
+    if (savedAvatar) {
+      setAvatar(savedAvatar);
+    }
+  }, []);
+
+  // ✅ Listen for avatar changes (when profile page updates)
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const savedAvatar = localStorage.getItem('userAvatar');
+      if (savedAvatar) {
+        setAvatar(savedAvatar);
+      } else {
+        setAvatar(null);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
@@ -72,6 +98,17 @@ const DashboardLayout = ({ children }) => {
   };
 
   const isSidebarVisible = isDesktop ? true : isSidebarOpen;
+
+  // ✅ Get initials for fallback
+  const getInitials = () => {
+    if (!user?.name) return 'U';
+    return user.name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
@@ -118,11 +155,20 @@ const DashboardLayout = ({ children }) => {
           </button>
         </div>
 
-        {/* User Info */}
+        {/* User Info - WITH AVATAR */}
         <div className="px-4 py-6 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400 font-semibold text-lg flex-shrink-0">
-              {user?.name?.charAt(0) || 'U'}
+          <Link to="/profile" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
+            {/* 👈 Avatar with fallback */}
+            <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-lg flex-shrink-0 overflow-hidden bg-gradient-to-br from-blue-500 to-purple-500">
+              {avatar ? (
+                <img 
+                  src={avatar} 
+                  alt={user?.name || 'User'} 
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                getInitials()
+              )}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
@@ -132,7 +178,7 @@ const DashboardLayout = ({ children }) => {
                 {user?.email || 'user@example.com'}
               </p>
             </div>
-          </div>
+          </Link>
         </div>
 
         {/* Navigation */}
@@ -180,7 +226,7 @@ const DashboardLayout = ({ children }) => {
         </div>
       </motion.aside>
 
-      {/* 👈 FIXED: Main Content - Tight spacing */}
+      {/* Main Content */}
       <div 
         className="flex-1 min-w-0 flex flex-col"
         style={{
@@ -188,7 +234,7 @@ const DashboardLayout = ({ children }) => {
           width: isDesktop ? 'calc(100% - 288px)' : '100%',
         }}
       >
-        {/* Header - Tighter padding */}
+        {/* Header - WITH AVATAR */}
         <header className="sticky top-0 z-30 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <div className="flex items-center justify-between px-3 md:px-4 py-2 md:py-3">
             <div className="flex items-center space-x-3">
@@ -216,14 +262,25 @@ const DashboardLayout = ({ children }) => {
               >
                 {theme === 'dark' ? <FiSun className="w-5 h-5" /> : <FiMoon className="w-5 h-5" />}
               </button>
-              <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400 font-semibold flex-shrink-0">
-                {user?.name?.charAt(0) || 'U'}
-              </div>
+              {/* 👈 Avatar in header with fallback */}
+              <Link to="/profile">
+                <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 overflow-hidden bg-gradient-to-br from-blue-500 to-purple-500 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all">
+                  {avatar ? (
+                    <img 
+                      src={avatar} 
+                      alt={user?.name || 'User'} 
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    getInitials()
+                  )}
+                </div>
+              </Link>
             </div>
           </div>
         </header>
 
-        {/* 👈 Page Content - TIGHTER PADDING */}
+        {/* Page Content */}
         <main className="flex-1 p-3 md:p-4 lg:p-5 overflow-x-hidden">
           {children}
         </main>

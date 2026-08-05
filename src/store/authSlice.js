@@ -334,6 +334,70 @@ export const verifyEmail = createAsyncThunk(
 );
 
 /**
+ * 🚀 Update Profile Async Thunk (with Demo Mode)
+ */
+export const updateProfile = createAsyncThunk(
+  "auth/updateProfile",
+  async (userData, { rejectWithValue }) => {
+    if (isDemoMode()) {
+      console.log("🔐 Demo Mode: Simulating profile update for", userData.email);
+
+      await new Promise((resolve) => setTimeout(resolve, 800));
+
+      // Get current user from localStorage
+      const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+      
+      // Update user data
+      const updatedUser = {
+        ...currentUser,
+        ...userData,
+        updatedAt: new Date().toISOString(),
+      };
+      
+      // Save to localStorage
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      
+      // Also update onboarding data if currency changed
+      if (userData.currency) {
+        const onboardingData = localStorage.getItem('onboardingData');
+        if (onboardingData) {
+          try {
+            const data = JSON.parse(onboardingData);
+            data.profile.currency = userData.currency;
+            if (userData.displayName) {
+              data.profile.displayName = userData.displayName;
+            }
+            localStorage.setItem('onboardingData', JSON.stringify(data));
+          } catch (e) {
+            // ignore
+          }
+        }
+      }
+      
+      return { user: updatedUser };
+    }
+
+    // 🔒 REAL MODE
+    try {
+      const response = await api.put("/auth/profile", userData);
+      const { user } = response.data;
+      
+      // Update localStorage
+      const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+      const updatedUser = { ...currentUser, ...user };
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      
+      return { user: updatedUser };
+    } catch (error) {
+      if (error.response) {
+        return rejectWithValue(error.response.data.message || "Profile update failed");
+      }
+      return rejectWithValue("Network error. Please try again.");
+    }
+  }
+);
+
+/**
  * 🚀 Logout Async Thunk
  * ✅ DOES NOT CLEAR USER FINANCIAL DATA (budgets, transactions, onboardingData)
  */
@@ -361,8 +425,6 @@ export const logout = createAsyncThunk(
       // localStorage.removeItem("transactions");
       // localStorage.removeItem("budgets");
       // localStorage.removeItem("demoUsers");
-      // localStorage.removeItem("income");
-      // localStorage.removeItem("expenses");
 
       return null;
     } catch (error) {
@@ -512,6 +574,20 @@ const authSlice = createSlice({
       .addCase(verifyEmail.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload || "Failed to verify email";
+      })
+      // ✅ Update Profile - FIXED: Properly placed here
+      .addCase(updateProfile.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.user = action.payload.user;
+        state.error = null;
+      })
+      .addCase(updateProfile.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload || "Profile update failed";
       })
       // Logout
       .addCase(logout.pending, (state) => {
