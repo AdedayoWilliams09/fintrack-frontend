@@ -32,6 +32,7 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const BudgetPage = lazy(() => import('./pages/BudgetPage'));
 const SavingsPage = lazy(() => import('./pages/SavingsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 
 
@@ -274,6 +275,16 @@ export const router = createBrowserRouter([
   ),
 },
 
+{
+  path: '/settings',
+  element: (
+    <ProtectedRoute>
+      <Suspense fallback={<LoadingFallback />}>
+        <SettingsPage />
+      </Suspense>
+    </ProtectedRoute>
+  ),
+},
 
   {
     path: '/404',
