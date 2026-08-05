@@ -1,121 +1,44 @@
 // FILE: frontend/src/store/transactionSlice.js
-// COMPLETE FIXED VERSION
+// COMPLETE FIXED VERSION - Loads from localStorage on refresh
 
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
-// Demo transaction data
-const demoTransactions = [
-  {
-    id: 1,
-    date: new Date(2026, 7, 1).toISOString(),
-    description: 'Salary Deposit',
-    amount: 4500.00,
-    type: 'income',
-    category: 'salary',
-    createdAt: new Date(2026, 7, 1).toISOString(),
-  },
-  {
-    id: 2,
-    date: new Date(2026, 7, 2).toISOString(),
-    description: 'Grocery Shopping',
-    amount: 125.50,
-    type: 'expense',
-    category: 'food',
-    createdAt: new Date(2026, 7, 2).toISOString(),
-  },
-  {
-    id: 3,
-    date: new Date(2026, 7, 3).toISOString(),
-    description: 'Uber Ride',
-    amount: 24.80,
-    type: 'expense',
-    category: 'transportation',
-    createdAt: new Date(2026, 7, 3).toISOString(),
-  },
-  {
-    id: 4,
-    date: new Date(2026, 7, 5).toISOString(),
-    description: 'Freelance Payment',
-    amount: 750.00,
-    type: 'income',
-    category: 'investment',
-    createdAt: new Date(2026, 7, 5).toISOString(),
-  },
-  {
-    id: 5,
-    date: new Date(2026, 7, 6).toISOString(),
-    description: 'Netflix Subscription',
-    amount: 15.99,
-    type: 'expense',
-    category: 'entertainment',
-    createdAt: new Date(2026, 7, 6).toISOString(),
-  },
-  {
-    id: 6,
-    date: new Date(2026, 7, 8).toISOString(),
-    description: 'Rent Payment',
-    amount: 1200.00,
-    type: 'expense',
-    category: 'rent',
-    createdAt: new Date(2026, 7, 8).toISOString(),
-  },
-  {
-    id: 7,
-    date: new Date(2026, 7, 10).toISOString(),
-    description: 'Freelance Project',
-    amount: 1200.00,
-    type: 'income',
-    category: 'investment',
-    createdAt: new Date(2026, 7, 10).toISOString(),
-  },
-  {
-    id: 8,
-    date: new Date(2026, 7, 12).toISOString(),
-    description: 'Dinner with Friends',
-    amount: 85.30,
-    type: 'expense',
-    category: 'food',
-    createdAt: new Date(2026, 7, 12).toISOString(),
-  },
-  {
-    id: 9,
-    date: new Date(2026, 7, 15).toISOString(),
-    description: 'Electricity Bill',
-    amount: 145.20,
-    type: 'expense',
-    category: 'utilities',
-    createdAt: new Date(2026, 7, 15).toISOString(),
-  },
-  {
-    id: 10,
-    date: new Date(2026, 7, 18).toISOString(),
-    description: 'Bonus Payment',
-    amount: 500.00,
-    type: 'income',
-    category: 'salary',
-    createdAt: new Date(2026, 7, 18).toISOString(),
-  },
-];
-
-// Helper functions
-const isDemoMode = () => {
-  return import.meta.env.VITE_DEMO_MODE === 'true' || true;
+// ✅ Load transactions from localStorage on initial state
+const loadInitialTransactions = () => {
+  const stored = localStorage.getItem('transactions');
+  if (stored) {
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      return [];
+    }
+  }
+  return [];
 };
 
+// Helper functions for localStorage
 const getLocalTransactions = () => {
   const stored = localStorage.getItem('transactions');
   if (stored) {
-    return JSON.parse(stored);
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      return [];
+    }
   }
-  localStorage.setItem('transactions', JSON.stringify(demoTransactions));
-  return demoTransactions;
+  return [];
 };
 
 const saveLocalTransactions = (transactions) => {
   localStorage.setItem('transactions', JSON.stringify(transactions));
 };
 
-// 👈 Async thunks
+// Check if we're in demo mode
+const isDemoMode = () => {
+  return import.meta.env.VITE_DEMO_MODE === 'true' || true;
+};
+
+// Async thunks
 export const fetchTransactions = createAsyncThunk(
   'transactions/fetchAll',
   async (_, { rejectWithValue }) => {
@@ -125,7 +48,6 @@ export const fetchTransactions = createAsyncThunk(
       return { transactions };
     }
     try {
-      // Real API call will go here later
       return { transactions: getLocalTransactions() };
     } catch (error) {
       return rejectWithValue('Failed to fetch transactions');
@@ -133,18 +55,15 @@ export const fetchTransactions = createAsyncThunk(
   }
 );
 
-// 👈 ADD THIS: Add transaction thunk
 export const addTransaction = createAsyncThunk(
   'transactions/add',
   async (transactionData, { rejectWithValue }) => {
     if (isDemoMode()) {
       await new Promise(resolve => setTimeout(resolve, 500));
       const transactions = getLocalTransactions();
-      const roundedAmount = Math.round(transactionData.amount * 100) / 100;
       const newTransaction = {
         id: Date.now(),
         ...transactionData,
-        amount: roundedAmount,
         createdAt: new Date().toISOString(),
       };
       const updated = [newTransaction, ...transactions];
@@ -152,14 +71,13 @@ export const addTransaction = createAsyncThunk(
       return { transaction: newTransaction };
     }
     try {
-      // Real API call will go here later
-      return { transaction: { ...transactionData, id: Date.now() } };
+      const response = await api.post('/transactions', transactionData);
+      return response.data;
     } catch (error) {
       return rejectWithValue('Failed to add transaction');
     }
   }
 );
-
 
 export const updateTransaction = createAsyncThunk(
   'transactions/update',
@@ -171,22 +89,20 @@ export const updateTransaction = createAsyncThunk(
       if (index === -1) {
         return rejectWithValue('Transaction not found');
       }
-      const roundedAmount = Math.round(data.amount * 100) / 100;
       const updated = [...transactions];
-      updated[index] = { ...updated[index], ...data, amount: roundedAmount };
+      updated[index] = { ...updated[index], ...data };
       saveLocalTransactions(updated);
       return { transaction: updated[index] };
     }
     try {
-      // Real API call will go here later
-      return { transaction: { ...data, id } };
+      const response = await api.put(`/transactions/${id}`, data);
+      return response.data;
     } catch (error) {
       return rejectWithValue('Failed to update transaction');
     }
   }
 );
 
-// 👈 Keep this: Delete transaction thunk
 export const deleteTransaction = createAsyncThunk(
   'transactions/delete',
   async (id, { rejectWithValue }) => {
@@ -198,7 +114,7 @@ export const deleteTransaction = createAsyncThunk(
       return { id };
     }
     try {
-      // Real API call will go here later
+      await api.delete(`/transactions/${id}`);
       return { id };
     } catch (error) {
       return rejectWithValue('Failed to delete transaction');
@@ -207,8 +123,8 @@ export const deleteTransaction = createAsyncThunk(
 );
 
 const initialState = {
-  items: [],
-  filteredItems: [],
+  items: loadInitialTransactions(),
+  filteredItems: loadInitialTransactions(),
   isLoading: false,
   error: null,
   filters: {

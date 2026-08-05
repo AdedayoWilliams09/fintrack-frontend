@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/TransactionsPage.jsx
-// COMPLETE FIXED VERSION - Proper table alignment
+// COMPLETE FIXED VERSION - Currency support
 
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -29,7 +29,6 @@ import {
   selectIsLoading,
   selectError
 } from '../store/transactionSlice';
-import { formatCurrency } from '../utils/helpers';
 
 const TransactionsPage = () => {
   const dispatch = useDispatch();
@@ -47,6 +46,38 @@ const TransactionsPage = () => {
   useEffect(() => {
     dispatch(fetchTransactions());
   }, [dispatch]);
+
+  // Get currency symbol from localStorage
+  const getCurrencySymbol = () => {
+    const onboarding = localStorage.getItem('onboardingData');
+    if (onboarding) {
+      const data = JSON.parse(onboarding);
+      const symbols = {
+        'USD': '$',
+        'EUR': '€',
+        'GBP': '£',
+        'NGN': '₦',
+        'KES': 'KSh',
+        'ZAR': 'R',
+        'CAD': 'CA$',
+        'AUD': 'AU$',
+        'JPY': '¥',
+        'INR': '₹',
+      };
+      return symbols[data.profile?.currency] || '$';
+    }
+    return '$';
+  };
+
+  // Format currency with proper number formatting
+  const formatCurrency = (amount) => {
+    const symbol = getCurrencySymbol();
+    const formatted = Number(amount).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${symbol}${formatted}`;
+  };
 
   // Handle search
   const handleSearch = (e) => {
@@ -146,7 +177,6 @@ const TransactionsPage = () => {
         {/* Search and Filter Bar */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-4 mb-4">
           <div className="flex flex-col md:flex-row gap-3">
-            {/* Search */}
             <form onSubmit={handleSearch} className="flex-1 flex gap-2">
               <div className="relative flex-1">
                 <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
@@ -172,7 +202,6 @@ const TransactionsPage = () => {
               </Button>
             </form>
 
-            {/* Filter Toggle */}
             <button
               onClick={() => setShowFilters(!showFilters)}
               className="flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors min-h-[44px]"
@@ -183,11 +212,9 @@ const TransactionsPage = () => {
             </button>
           </div>
 
-          {/* Filters Panel */}
           {showFilters && (
             <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {/* Category Filter */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Category
@@ -211,7 +238,6 @@ const TransactionsPage = () => {
                   </select>
                 </div>
 
-                {/* Type Filter */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Type
@@ -227,7 +253,6 @@ const TransactionsPage = () => {
                   </select>
                 </div>
 
-                {/* Sort By */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Sort By
@@ -244,7 +269,6 @@ const TransactionsPage = () => {
                   </select>
                 </div>
 
-                {/* Clear Filters */}
                 <div className="flex items-end">
                   <button
                     onClick={handleClearFilters}
@@ -293,26 +317,16 @@ const TransactionsPage = () => {
             </div>
           ) : (
             <>
-              {/* Desktop Table - FIXED: Proper alignment */}
+              {/* Desktop Table */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-gray-50 dark:bg-gray-700/50">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Date
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Description
-                      </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Category
-                      </th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Amount
-                      </th>
-                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Actions
-                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Description</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Category</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Amount</th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
@@ -367,7 +381,7 @@ const TransactionsPage = () => {
                 </table>
               </div>
 
-              {/* Mobile Cards - FIXED: Proper click handling */}
+              {/* Mobile Cards */}
               <div className="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
                 {currentTransactions.map((transaction) => {
                   const isIncome = transaction.type === 'income';

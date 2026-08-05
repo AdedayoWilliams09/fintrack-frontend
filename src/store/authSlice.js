@@ -1,18 +1,19 @@
 // FILE: frontend/src/store/authSlice.js
+// COMPLETE FIXED VERSION
 
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import api from '../utils/axiosConfig';
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import api from "../utils/axiosConfig";
 
 // Helper to get token from localStorage
 const getToken = () => {
-  const token = localStorage.getItem('accessToken');
+  const token = localStorage.getItem("accessToken");
   return token || null;
 };
 
 // Helper to get user from localStorage
 const getUser = () => {
   try {
-    const user = localStorage.getItem('user');
+    const user = localStorage.getItem("user");
     return user ? JSON.parse(user) : null;
   } catch {
     return null;
@@ -21,7 +22,6 @@ const getUser = () => {
 
 // ✅ Check if we're in demo mode
 const isDemoMode = () => {
-  // return import.meta.env.VITE_DEMO_MODE === 'true';
   return true;
 };
 
@@ -29,286 +29,349 @@ const isDemoMode = () => {
  * 🚀 Login Async Thunk (with Demo Mode)
  */
 export const login = createAsyncThunk(
-  'auth/login',
+  "auth/login",
   async (credentials, { rejectWithValue }) => {
-    // 🎯 DEMO MODE
     if (isDemoMode()) {
-      console.log('🔐 Demo Mode: Simulating login for', credentials.email);
-      
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      if (credentials.email && credentials.password && credentials.password.length >= 6) {
+      console.log("🔐 Demo Mode: Simulating login for", credentials.email);
+
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      if (
+        credentials.email &&
+        credentials.password &&
+        credentials.password.length >= 6
+      ) {
+        // ✅ CHECK: Does this user have existing onboarding data?
+        const existingOnboarding = localStorage.getItem('onboardingData');
+        let onboardingCompleted = false;
+        let userCurrency = 'USD';
+        let userDisplayName = credentials.email.split("@")[0] || "Demo User";
+        
+        if (existingOnboarding) {
+          try {
+            const data = JSON.parse(existingOnboarding);
+            if (data.completed === true) {
+              onboardingCompleted = true;
+              userCurrency = data.profile?.currency || 'USD';
+              userDisplayName = data.profile?.displayName || userDisplayName;
+            }
+          } catch (e) {
+            // ignore
+          }
+        }
+
         const demoUser = {
-          id: 'demo-user-123',
-          name: credentials.email.split('@')[0] || 'Demo User',
+          id: "demo-user-123",
+          name: userDisplayName,
           email: credentials.email,
-          role: 'user',
-          plan: 'free',
+          role: "user",
+          plan: "free",
+          currency: userCurrency,
+          onboardingCompleted: onboardingCompleted,
         };
-        const demoToken = 'demo-jwt-token-12345';
-        
-        localStorage.setItem('accessToken', demoToken);
-        localStorage.setItem('user', JSON.stringify(demoUser));
-        
+        const demoToken = "demo-jwt-token-12345";
+
+        localStorage.setItem("accessToken", demoToken);
+        localStorage.setItem("user", JSON.stringify(demoUser));
+
         return { token: demoToken, user: demoUser };
       } else {
-        return rejectWithValue('Invalid credentials. Please check your email and password.');
+        return rejectWithValue(
+          "Invalid credentials. Please check your email and password.",
+        );
       }
     }
-    
+
     // 🔒 REAL MODE
     try {
-      const response = await api.post('/auth/login', credentials);
+      const response = await api.post("/auth/login", credentials);
       const { token, user } = response.data;
-      
-      localStorage.setItem('accessToken', token);
-      localStorage.setItem('user', JSON.stringify(user));
-      
+
+      localStorage.setItem("accessToken", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
       return { token, user };
     } catch (error) {
       if (error.response) {
-        return rejectWithValue(error.response.data.message || 'Login failed');
+        return rejectWithValue(error.response.data.message || "Login failed");
       }
-      return rejectWithValue('Network error. Please try again.');
+      return rejectWithValue("Network error. Please try again.");
     }
-  }
+  },
 );
 
 /**
  * 🚀 Register Async Thunk (with Demo Mode)
  */
 export const register = createAsyncThunk(
-  'auth/register',
+  "auth/register",
   async (userData, { rejectWithValue }) => {
-    // 🎯 DEMO MODE: Simulate registration
     if (isDemoMode()) {
-      console.log('🔐 Demo Mode: Simulating registration for', userData.email);
-      
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
-      if (existingUsers.some(u => u.email === userData.email)) {
-        return rejectWithValue('This email is already registered. Please use a different email or login.');
+      console.log("🔐 Demo Mode: Simulating registration for", userData.email);
+
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      const existingUsers = JSON.parse(
+        localStorage.getItem("demoUsers") || "[]",
+      );
+      if (existingUsers.some((u) => u.email === userData.email)) {
+        return rejectWithValue(
+          "This email is already registered. Please use a different email or login.",
+        );
       }
-      
+
       const newUser = {
-        id: 'demo-user-' + Date.now(),
+        id: "demo-user-" + Date.now(),
         name: userData.name,
         email: userData.email,
-        role: 'user',
-        plan: 'free',
+        role: "user",
+        plan: "free",
+        onboardingCompleted: false,
         createdAt: new Date().toISOString(),
       };
-      
+
       existingUsers.push(newUser);
-      localStorage.setItem('demoUsers', JSON.stringify(existingUsers));
-      
-      const demoToken = 'demo-jwt-token-' + Date.now();
-      
-      localStorage.setItem('accessToken', demoToken);
-      localStorage.setItem('user', JSON.stringify(newUser));
-      
+      localStorage.setItem("demoUsers", JSON.stringify(existingUsers));
+
+      const demoToken = "demo-jwt-token-" + Date.now();
+
+      localStorage.setItem("accessToken", demoToken);
+      localStorage.setItem("user", JSON.stringify(newUser));
+
       return { token: demoToken, user: newUser };
     }
-    
-    // 🔒 REAL MODE: Call actual API
+
+    // 🔒 REAL MODE
     try {
-      const response = await api.post('/auth/register', userData);
+      const response = await api.post("/auth/register", userData);
       const { token, user } = response.data;
-      
-      localStorage.setItem('accessToken', token);
-      localStorage.setItem('user', JSON.stringify(user));
-      
+
+      localStorage.setItem("accessToken", token);
+      localStorage.setItem("user", JSON.stringify(user));
+
       return { token, user };
     } catch (error) {
       if (error.response) {
-        return rejectWithValue(error.response.data.message || 'Registration failed');
+        return rejectWithValue(
+          error.response.data.message || "Registration failed",
+        );
       }
-      return rejectWithValue('Network error. Please try again.');
+      return rejectWithValue("Network error. Please try again.");
     }
-  }
+  },
 );
 
 /**
  * 🚀 Forgot Password Async Thunk (with Demo Mode)
  */
 export const forgotPassword = createAsyncThunk(
-  'auth/forgotPassword',
+  "auth/forgotPassword",
   async (email, { rejectWithValue }) => {
-    // 🎯 DEMO MODE: Simulate sending reset email
     if (isDemoMode()) {
-      console.log('🔐 Demo Mode: Simulating password reset for', email);
-      
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
-      const userExists = existingUsers.some(u => u.email === email);
-      
+      console.log("🔐 Demo Mode: Simulating password reset for", email);
+
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+
+      const existingUsers = JSON.parse(
+        localStorage.getItem("demoUsers") || "[]",
+      );
+      const userExists = existingUsers.some((u) => u.email === email);
+
       if (!userExists) {
-        console.log('🔐 Demo Mode: Email not found, but showing success for security');
+        console.log(
+          "🔐 Demo Mode: Email not found, but showing success for security",
+        );
       }
-      
-      return { message: 'Password reset link sent to your email' };
+
+      return { message: "Password reset link sent to your email" };
     }
-    
-    // 🔒 REAL MODE: Call actual API
+
+    // 🔒 REAL MODE
     try {
-      const response = await api.post('/auth/forgot-password', { email });
+      const response = await api.post("/auth/forgot-password", { email });
       return response.data;
     } catch (error) {
       if (error.response) {
-        return rejectWithValue('If an account exists with this email, a reset link will be sent.');
+        return rejectWithValue(
+          "If an account exists with this email, a reset link will be sent.",
+        );
       }
-      return rejectWithValue('Network error. Please try again.');
+      return rejectWithValue("Network error. Please try again.");
     }
-  }
+  },
 );
 
 /**
  * 🚀 Reset Password Async Thunk (with Demo Mode)
  */
 export const resetPassword = createAsyncThunk(
-  'auth/resetPassword',
+  "auth/resetPassword",
   async ({ token, password }, { rejectWithValue }) => {
-    // 🎯 DEMO MODE: Simulate password reset
     if (isDemoMode()) {
-      console.log('🔐 Demo Mode: Simulating password reset with token:', token);
-      
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      if (token === 'invalid-token' || token === 'expired-token') {
-        return rejectWithValue('Invalid or expired reset link. Please request a new one.');
+      console.log("🔐 Demo Mode: Simulating password reset with token:", token);
+
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+
+      if (token === "invalid-token" || token === "expired-token") {
+        return rejectWithValue(
+          "Invalid or expired reset link. Please request a new one.",
+        );
       }
-      
-      if (!token.startsWith('demo-reset-')) {
-        console.log('🔐 Demo Mode: Accepting token for demo purposes');
+
+      if (!token.startsWith("demo-reset-")) {
+        console.log("🔐 Demo Mode: Accepting token for demo purposes");
       }
-      
-      const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
-      let user = existingUsers.find(u => u.email === 'demo@fintrack.com');
-      
+
+      const existingUsers = JSON.parse(
+        localStorage.getItem("demoUsers") || "[]",
+      );
+      let user = existingUsers.find((u) => u.email === "demo@fintrack.com");
+
       if (!user && existingUsers.length > 0) {
         user = existingUsers[0];
       }
-      
+
       if (!user) {
         user = {
-          id: 'demo-user-' + Date.now(),
-          name: 'Demo User',
-          email: 'demo@fintrack.com',
-          role: 'user',
-          plan: 'free',
+          id: "demo-user-" + Date.now(),
+          name: "Demo User",
+          email: "demo@fintrack.com",
+          role: "user",
+          plan: "free",
         };
         existingUsers.push(user);
-        localStorage.setItem('demoUsers', JSON.stringify(existingUsers));
+        localStorage.setItem("demoUsers", JSON.stringify(existingUsers));
       }
-      
-      return { 
-        message: 'Password reset successful! You can now login with your new password.',
-        user: user
+
+      return {
+        message:
+          "Password reset successful! You can now login with your new password.",
+        user: user,
       };
     }
-    
-    // 🔒 REAL MODE: Call actual API
+
+    // 🔒 REAL MODE
     try {
-      const response = await api.post('/auth/reset-password', { token, password });
+      const response = await api.post("/auth/reset-password", {
+        token,
+        password,
+      });
       return response.data;
     } catch (error) {
       if (error.response) {
-        return rejectWithValue(error.response.data.message || 'Password reset failed');
+        return rejectWithValue(
+          error.response.data.message || "Password reset failed",
+        );
       }
-      return rejectWithValue('Network error. Please try again.');
+      return rejectWithValue("Network error. Please try again.");
     }
-  }
+  },
 );
 
 /**
  * 🚀 Verify Email Async Thunk (with Demo Mode)
  */
 export const verifyEmail = createAsyncThunk(
-  'auth/verifyEmail',
+  "auth/verifyEmail",
   async (token, { rejectWithValue }) => {
-    // 🎯 DEMO MODE: Simulate email verification
     if (isDemoMode()) {
-      console.log('🔐 Demo Mode: Simulating email verification with token:', token);
-      
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Validate token (demo mode)
-      if (token === 'invalid-token' || token === 'expired-token') {
-        return rejectWithValue('Invalid or expired verification link. Please request a new one.');
+      console.log(
+        "🔐 Demo Mode: Simulating email verification with token:",
+        token,
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+
+      if (token === "invalid-token" || token === "expired-token") {
+        return rejectWithValue(
+          "Invalid or expired verification link. Please request a new one.",
+        );
       }
-      
-      // Get user from localStorage (demo)
-      const user = JSON.parse(localStorage.getItem('user') || 'null');
+
+      const user = JSON.parse(localStorage.getItem("user") || "null");
       if (user) {
-        // Update user as verified
         user.isVerified = true;
-        localStorage.setItem('user', JSON.stringify(user));
-        
-        // Also update in demo users list
-        const existingUsers = JSON.parse(localStorage.getItem('demoUsers') || '[]');
-        const userIndex = existingUsers.findIndex(u => u.email === user.email);
+        localStorage.setItem("user", JSON.stringify(user));
+
+        const existingUsers = JSON.parse(
+          localStorage.getItem("demoUsers") || "[]",
+        );
+        const userIndex = existingUsers.findIndex(
+          (u) => u.email === user.email,
+        );
         if (userIndex !== -1) {
           existingUsers[userIndex].isVerified = true;
-          localStorage.setItem('demoUsers', JSON.stringify(existingUsers));
+          localStorage.setItem("demoUsers", JSON.stringify(existingUsers));
         }
       }
-      
-      return { 
-        message: 'Email verified successfully! Your account is now active.',
-        user: user || { email: 'demo@fintrack.com', isVerified: true }
+
+      return {
+        message: "Email verified successfully! Your account is now active.",
+        user: user || { email: "demo@fintrack.com", isVerified: true },
       };
     }
-    
-    // 🔒 REAL MODE: Call actual API
+
+    // 🔒 REAL MODE
     try {
       const response = await api.get(`/auth/verify-email/${token}`);
-      
-      // Update user in localStorage if logged in
-      const user = JSON.parse(localStorage.getItem('user') || 'null');
+
+      const user = JSON.parse(localStorage.getItem("user") || "null");
       if (user) {
         user.isVerified = true;
-        localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem("user", JSON.stringify(user));
       }
-      
+
       return response.data;
     } catch (error) {
       if (error.response) {
-        return rejectWithValue(error.response.data.message || 'Email verification failed');
+        return rejectWithValue(
+          error.response.data.message || "Email verification failed",
+        );
       }
-      return rejectWithValue('Network error. Please try again.');
+      return rejectWithValue("Network error. Please try again.");
     }
-  }
+  },
 );
 
 /**
  * 🚀 Logout Async Thunk
+ * ✅ DOES NOT CLEAR USER FINANCIAL DATA (budgets, transactions, onboardingData)
  */
 export const logout = createAsyncThunk(
-  'auth/logout',
+  "auth/logout",
   async (_, { rejectWithValue }) => {
     try {
       if (!isDemoMode()) {
         try {
-          await api.post('/auth/logout');
+          await api.post("/auth/logout");
         } catch (apiError) {
-          console.log('Logout API call failed, but clearing local session anyway');
+          console.log(
+            "Logout API call failed, but clearing local session anyway",
+          );
         }
       }
+
+      // ✅ Clear ONLY session data (tokens and user session)
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("user");
+      localStorage.removeItem("refreshToken");
       
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('user');
-      localStorage.removeItem('refreshToken');
-      
+      // ❌ NEVER CLEAR THESE - they contain user's financial data
+      // localStorage.removeItem("onboardingData");
+      // localStorage.removeItem("transactions");
+      // localStorage.removeItem("budgets");
+      // localStorage.removeItem("demoUsers");
+      // localStorage.removeItem("income");
+      // localStorage.removeItem("expenses");
+
       return null;
     } catch (error) {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('user');
-      localStorage.removeItem('refreshToken');
+      // Even if error, clear session data
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("user");
+      localStorage.removeItem("refreshToken");
       
-      return rejectWithValue(error.response?.data?.message || 'Logout failed');
+      return rejectWithValue(error.response?.data?.message || "Logout failed");
     }
   }
 );
@@ -317,39 +380,41 @@ export const logout = createAsyncThunk(
  * 🚀 Refresh Token Async Thunk
  */
 export const refreshToken = createAsyncThunk(
-  'auth/refreshToken',
+  "auth/refreshToken",
   async (_, { rejectWithValue }) => {
     try {
       if (isDemoMode()) {
-        const demoToken = 'demo-jwt-token-refreshed-' + Date.now();
-        localStorage.setItem('accessToken', demoToken);
+        const demoToken = "demo-jwt-token-refreshed-" + Date.now();
+        localStorage.setItem("accessToken", demoToken);
         return { token: demoToken };
       }
 
-      const refreshToken = localStorage.getItem('refreshToken');
+      const refreshToken = localStorage.getItem("refreshToken");
       if (!refreshToken) {
-        throw new Error('No refresh token available');
+        throw new Error("No refresh token available");
       }
-      
-      const response = await api.post('/auth/refresh', { refreshToken });
+
+      const response = await api.post("/auth/refresh", { refreshToken });
       const { token } = response.data;
-      
-      localStorage.setItem('accessToken', token);
+
+      localStorage.setItem("accessToken", token);
       return { token };
     } catch (error) {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('user');
-      return rejectWithValue(error.response?.data?.message || 'Session expired');
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
+      return rejectWithValue(
+        error.response?.data?.message || "Session expired",
+      );
     }
-  }
+  },
 );
 
 /**
  * 📦 Auth Slice
  */
 const authSlice = createSlice({
-  name: 'auth',
+  name: "auth",
   initialState: {
     user: getUser(),
     token: getToken(),
@@ -366,8 +431,8 @@ const authSlice = createSlice({
       state.user = action.payload.user;
       state.token = action.payload.token;
       state.isAuthenticated = true;
-      localStorage.setItem('accessToken', action.payload.token);
-      localStorage.setItem('user', JSON.stringify(action.payload.user));
+      localStorage.setItem("accessToken", action.payload.token);
+      localStorage.setItem("user", JSON.stringify(action.payload.user));
     },
   },
   extraReducers: (builder) => {
@@ -387,7 +452,7 @@ const authSlice = createSlice({
       .addCase(login.rejected, (state, action) => {
         state.isLoading = false;
         state.isAuthenticated = false;
-        state.error = action.payload || 'Login failed';
+        state.error = action.payload || "Login failed";
       })
       // Register
       .addCase(register.pending, (state) => {
@@ -404,7 +469,7 @@ const authSlice = createSlice({
       .addCase(register.rejected, (state, action) => {
         state.isLoading = false;
         state.isAuthenticated = false;
-        state.error = action.payload || 'Registration failed';
+        state.error = action.payload || "Registration failed";
       })
       // Forgot Password
       .addCase(forgotPassword.pending, (state) => {
@@ -417,7 +482,7 @@ const authSlice = createSlice({
       })
       .addCase(forgotPassword.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload || 'Failed to send password reset email';
+        state.error = action.payload || "Failed to send password reset email";
       })
       // Reset Password
       .addCase(resetPassword.pending, (state) => {
@@ -430,7 +495,7 @@ const authSlice = createSlice({
       })
       .addCase(resetPassword.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload || 'Failed to reset password';
+        state.error = action.payload || "Failed to reset password";
       })
       // Verify Email
       .addCase(verifyEmail.pending, (state) => {
@@ -446,7 +511,7 @@ const authSlice = createSlice({
       })
       .addCase(verifyEmail.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload || 'Failed to verify email';
+        state.error = action.payload || "Failed to verify email";
       })
       // Logout
       .addCase(logout.pending, (state) => {
@@ -464,7 +529,7 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
         state.user = null;
         state.token = null;
-        state.error = action.payload || 'Logout failed';
+        state.error = action.payload || "Logout failed";
       })
       // Refresh Token
       .addCase(refreshToken.pending, (state) => {
@@ -481,15 +546,13 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
         state.user = null;
         state.token = null;
-        state.error = action.payload || 'Session expired';
+        state.error = action.payload || "Session expired";
       });
   },
 });
 
-// Export actions
 export const { clearError, setUser } = authSlice.actions;
 
-// Export selectors
 export const selectAuth = (state) => state.auth;
 export const selectUser = (state) => state.auth.user;
 export const selectIsAuthenticated = (state) => state.auth.isAuthenticated;

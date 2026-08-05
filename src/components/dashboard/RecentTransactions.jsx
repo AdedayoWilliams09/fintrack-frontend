@@ -1,13 +1,14 @@
 // FILE: frontend/src/components/dashboard/RecentTransactions.jsx
+// COMPLETE FIXED VERSION - Uses real Redux data
 
+import React from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { format } from 'date-fns';
 import { FiArrowRight, FiTrendingUp, FiTrendingDown } from 'react-icons/fi';
+import { selectFilteredTransactions } from '../../store/transactionSlice';
 
-/**
- *  Transaction Categories with Colors
- */
 const categoryColors = {
   food: 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400',
   transportation: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
@@ -23,63 +24,47 @@ const categoryColors = {
   default: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400',
 };
 
-/**
- *  Demo Transactions Data
- */
-const demoTransactions = [
-  {
-    id: 1,
-    date: new Date(2026, 7, 1),
-    description: 'Salary Deposit',
-    amount: 4500,
-    type: 'income',
-    category: 'salary',
-  },
-  {
-    id: 2,
-    date: new Date(2026, 7, 2),
-    description: 'Grocery Shopping',
-    amount: 125.50,
-    type: 'expense',
-    category: 'food',
-  },
-  {
-    id: 3,
-    date: new Date(2026, 7, 3),
-    description: 'Uber Ride',
-    amount: 24.80,
-    type: 'expense',
-    category: 'transportation',
-  },
-  {
-    id: 4,
-    date: new Date(2026, 7, 5),
-    description: 'Freelance Payment',
-    amount: 750,
-    type: 'income',
-    category: 'investment',
-  },
-  {
-    id: 5,
-    date: new Date(2026, 7, 6),
-    description: 'Netflix Subscription',
-    amount: 15.99,
-    type: 'expense',
-    category: 'entertainment',
-  },
-];
+const RecentTransactions = () => {
+  // 👈 Get REAL transactions from Redux
+  const allTransactions = useSelector(selectFilteredTransactions);
+  
+  // 👈 Get only the 5 most recent transactions
+  const recentTransactions = allTransactions
+    .slice(0, 5)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
 
-/**
- *  Recent Transactions Component
- * 
- *  Child Explanation:
- * "This shows your most recent money moves. Each transaction shows the date,
- * what it was for, how much, and whether it was money coming in or going out."
- * 
- *  Technical Explanation:
- * "A list component that displays recent transactions with category colors and icons."
- */
-const RecentTransactions = ({ transactions = demoTransactions }) => {
+  // Get currency symbol from localStorage
+  const getCurrencySymbol = () => {
+    const onboarding = localStorage.getItem('onboardingData');
+    if (onboarding) {
+      const data = JSON.parse(onboarding);
+      const symbols = {
+        'USD': '$',
+        'EUR': '€',
+        'GBP': '£',
+        'NGN': '₦',
+        'KES': 'KSh',
+        'ZAR': 'R',
+        'CAD': 'CA$',
+        'AUD': 'AU$',
+        'JPY': '¥',
+        'INR': '₹',
+      };
+      return symbols[data.profile?.currency] || '$';
+    }
+    return '$';
+  };
+
+  // Format currency
+  const formatCurrency = (amount) => {
+    const symbol = getCurrencySymbol();
+    const formatted = Number(amount).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${symbol}${formatted}`;
+  };
+
   const getCategoryColor = (category) => {
     return categoryColors[category] || categoryColors.default;
   };
@@ -100,12 +85,12 @@ const RecentTransactions = ({ transactions = demoTransactions }) => {
       </div>
 
       <div className="divide-y divide-gray-100 dark:divide-gray-700">
-        {transactions.length === 0 ? (
+        {recentTransactions.length === 0 ? (
           <div className="p-6 text-center text-gray-500 dark:text-gray-400">
-            No recent transactions
+            No transactions yet. Start tracking your finances!
           </div>
         ) : (
-          transactions.map((transaction, index) => {
+          recentTransactions.map((transaction, index) => {
             const isIncome = transaction.type === 'income';
             const colorClass = getCategoryColor(transaction.category);
             
@@ -130,12 +115,12 @@ const RecentTransactions = ({ transactions = demoTransactions }) => {
                       {transaction.description}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {format(transaction.date, 'MMM d, yyyy')} • {transaction.category}
+                      {format(new Date(transaction.date), 'MMM d, yyyy')} • {transaction.category}
                     </p>
                   </div>
                 </div>
                 <p className={`text-sm font-semibold ${isIncome ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                  {isIncome ? '+' : '-'}${transaction.amount.toFixed(2)}
+                  {isIncome ? '+' : '-'}{formatCurrency(transaction.amount)}
                 </p>
               </motion.div>
             );

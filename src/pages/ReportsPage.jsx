@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/ReportsPage.jsx
-// COMPLETE FIXED VERSION
+// COMPLETE FIXED VERSION - Currency support
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -38,7 +38,6 @@ import {
   selectFilteredTransactions,
   selectIsLoading 
 } from '../store/transactionSlice';
-import { formatCurrency } from '../utils/helpers';
 
 // Category colors
 const CHART_COLORS = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8', '#74B9FF', '#A29BFE', '#FD79A8'];
@@ -50,7 +49,38 @@ const ReportsPage = () => {
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [dateRange, setDateRange] = useState('month');
 
-  // 👈 Fetch transactions on mount
+  // Get currency symbol from localStorage
+  const getCurrencySymbol = () => {
+    const onboarding = localStorage.getItem('onboardingData');
+    if (onboarding) {
+      const data = JSON.parse(onboarding);
+      const symbols = {
+        'USD': '$',
+        'EUR': '€',
+        'GBP': '£',
+        'NGN': '₦',
+        'KES': 'KSh',
+        'ZAR': 'R',
+        'CAD': 'CA$',
+        'AUD': 'AU$',
+        'JPY': '¥',
+        'INR': '₹',
+      };
+      return symbols[data.profile?.currency] || '$';
+    }
+    return '$';
+  };
+
+  // Format currency with proper number formatting
+  const formatCurrency = (amount) => {
+    const symbol = getCurrencySymbol();
+    const formatted = Number(amount).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${symbol}${formatted}`;
+  };
+
   useEffect(() => {
     dispatch(fetchTransactions()).finally(() => {
       setIsPageLoading(false);
@@ -120,13 +150,14 @@ const ReportsPage = () => {
 
   // Export CSV
   const exportCSV = () => {
+    const symbol = getCurrencySymbol();
     const headers = ['Date', 'Description', 'Category', 'Type', 'Amount'];
     const rows = transactions.map(t => [
       new Date(t.date).toLocaleDateString(),
       t.description,
       t.category,
       t.type,
-      t.amount.toFixed(2),
+      `${symbol}${t.amount.toFixed(2)}`,
     ]);
     
     const csvContent = [
@@ -143,7 +174,7 @@ const ReportsPage = () => {
     window.URL.revokeObjectURL(url);
   };
 
-  // 👈 Loading state - check both page loading and Redux loading
+  // Loading state
   if (isPageLoading || isLoading) {
     return (
       <DashboardLayout>
@@ -157,7 +188,7 @@ const ReportsPage = () => {
     );
   }
 
-  // 👈 Empty state - only show if truly no transactions AFTER loading
+  // Empty state
   if (transactions.length === 0) {
     return (
       <DashboardLayout>
@@ -181,7 +212,6 @@ const ReportsPage = () => {
     );
   }
 
-  // ... rest of the component (the full reports UI)
   return (
     <>
       <Helmet>
@@ -244,7 +274,10 @@ const ReportsPage = () => {
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                     <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
                     <YAxis stroke="#9CA3AF" fontSize={12} />
-                    <Tooltip formatter={(value) => formatCurrency(value)} />
+                    <Tooltip 
+                      formatter={(value) => formatCurrency(value)}
+                      contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px' }}
+                    />
                     <Legend />
                     <Bar dataKey="income" fill="#10B981" name="Income" />
                     <Bar dataKey="expenses" fill="#EF4444" name="Expenses" />
@@ -298,7 +331,10 @@ const ReportsPage = () => {
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                     <XAxis dataKey="month" stroke="#9CA3AF" fontSize={12} />
                     <YAxis stroke="#9CA3AF" fontSize={12} />
-                    <Tooltip formatter={(value) => formatCurrency(value)} />
+                    <Tooltip 
+                      formatter={(value) => formatCurrency(value)}
+                      contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px' }}
+                    />
                     <Legend />
                     <Area type="monotone" dataKey="income" stackId="1" stroke="#10B981" fill="#10B981" fillOpacity={0.6} name="Income" />
                     <Area type="monotone" dataKey="expenses" stackId="1" stroke="#EF4444" fill="#EF4444" fillOpacity={0.6} name="Expenses" />
@@ -319,10 +355,18 @@ const ReportsPage = () => {
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-700/50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Category</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Amount</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Percentage</th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Category
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Amount
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Percentage
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Type
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
@@ -330,9 +374,15 @@ const ReportsPage = () => {
                     const totalExpenses = chartData.totalExpenses || 1;
                     return (
                       <tr key={cat.name} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                        <td className="px-6 py-3 text-sm text-gray-900 dark:text-white">{cat.name}</td>
-                        <td className="px-6 py-3 text-sm text-right text-gray-600 dark:text-gray-300">{formatCurrency(cat.value)}</td>
-                        <td className="px-6 py-3 text-sm text-right text-gray-600 dark:text-gray-300">{((cat.value / totalExpenses) * 100).toFixed(1)}%</td>
+                        <td className="px-6 py-3 text-sm text-gray-900 dark:text-white">
+                          {cat.name}
+                        </td>
+                        <td className="px-6 py-3 text-sm text-right text-gray-600 dark:text-gray-300">
+                          {formatCurrency(cat.value)}
+                        </td>
+                        <td className="px-6 py-3 text-sm text-right text-gray-600 dark:text-gray-300">
+                          {((cat.value / totalExpenses) * 100).toFixed(1)}%
+                        </td>
                         <td className="px-6 py-3 text-sm text-right">
                           <span className={`px-2 py-1 text-xs font-medium rounded-full ${
                             cat.type === 'income' 

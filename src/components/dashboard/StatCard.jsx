@@ -1,5 +1,5 @@
 // FILE: frontend/src/components/dashboard/StatCard.jsx
-// MODIFIED: Reduce padding for better spacing
+// COMPLETE FIXED VERSION - Proper currency formatting
 
 import { motion } from "framer-motion";
 
@@ -13,6 +13,7 @@ const StatCard = ({
   delay = 0,
   onClick,
   isPercentage = false,
+  currencySymbol = '$',
 }) => {
   const colorClasses = {
     blue: "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400",
@@ -26,7 +27,12 @@ const StatCard = ({
     if (isPercentage) {
       return `${amount}%`;
     }
-    return `$${amount?.toLocaleString() || "0"}`;
+    // Proper number formatting with commas and 2 decimal places
+    const formattedNumber = Number(amount).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${currencySymbol}${formattedNumber}`;
   };
 
   return (
@@ -36,8 +42,7 @@ const StatCard = ({
       transition={{ duration: 0.4, delay }}
       whileHover={{ y: -4 }}
       onClick={onClick}
-      // 👈 CHANGED: Reduced padding from p-6 to p-4 md:p-5
-      className={`bg-white dark:bg-gray-800 rounded-xl p-3 md:p-4 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 dark:border-gray-700 cursor-pointer`}
+      className={`bg-white dark:bg-gray-800 rounded-lg p-3 md:p-4 shadow hover:shadow-lg transition-all duration-300 border border-gray-100 dark:border-gray-700 cursor-pointer`}
     >
       <div className="flex items-start justify-between">
         <div>
@@ -52,7 +57,7 @@ const StatCard = ({
           {icon}
         </div>
       </div>
-      {trend && (
+      {trend !== undefined && trend !== null && (
         <div className="mt-2 md:mt-3 flex items-center space-x-1">
           <span
             className={`text-xs md:text-sm font-medium ${trend > 0 ? "text-green-500" : "text-red-500"}`}

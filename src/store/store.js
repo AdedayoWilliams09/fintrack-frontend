@@ -5,6 +5,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import apiReducer from './apiSlice';
 import authReducer from './authSlice';
 import transactionReducer from './transactionSlice'; 
+import budgetReducer from './budgetSlice';
 
 /**
  *  Redux Store Configuration
@@ -23,6 +24,7 @@ export const store = configureStore({
     api: apiReducer,
     auth: authReducer,
     transactions: transactionReducer,
+    budgets: budgetReducer,
   },
   // DevTools is automatically enabled in development
   devTools: process.env.NODE_ENV !== 'production',

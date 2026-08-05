@@ -1,4 +1,5 @@
 // FILE: frontend/src/pages/OnboardingPage.jsx
+// COMPLETE FIXED VERSION - With Budget vs Income warning
 
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -84,7 +85,10 @@ const profileSchema = z.object({
  */
 const incomeSchema = z.object({
   incomeSources: z.array(z.object({
-    name: z.string().min(1, 'Income source name is required'),
+    name: z.string()
+      .min(2, 'Income source name must be at least 2 characters')
+      .max(50, 'Income source name is too long')
+      .regex(/^[a-zA-Z0-9\s\-'&.]+$/, 'Name can only contain letters, numbers, spaces, hyphens, apostrophes, ampersands, and periods'),
     amount: z.coerce.number().min(0.01, 'Amount must be greater than 0'),
     frequency: z.string().min(1, 'Please select frequency'),
   })).min(1, 'Please add at least one income source'),
@@ -105,19 +109,13 @@ const budgetSchema = z.object({
 
 /**
  * 🏠 Onboarding Page
- * 
- * 🧒 Child Explanation:
- * "This is like a welcome guide that helps you set up your account step by step.
- * It asks you questions about your finances and helps you get started."
- * 
- * 👨‍💻 Technical Explanation:
- * "A multi-step onboarding flow that collects user preferences, income sources, and budget information."
  */
 const OnboardingPage = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const [currentStep, setCurrentStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [onboardingData, setOnboardingData] = useState({
     profile: { displayName: user?.name || '', currency: 'USD' },
     income: { incomeSources: [{ name: '', amount: 0, frequency: 'monthly' }] },
@@ -131,26 +129,98 @@ const OnboardingPage = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  // Profile Form
+  // ✅ Profile Form - Initialize with default values
   const profileForm = useForm({
     resolver: zodResolver(profileSchema),
-    defaultValues: onboardingData.profile,
+    defaultValues: {
+      displayName: user?.name || '',
+      currency: 'USD',
+    },
     mode: 'onChange',
   });
 
-  // Income Form
+  // ✅ Income Form - Initialize with default values
   const incomeForm = useForm({
     resolver: zodResolver(incomeSchema),
-    defaultValues: onboardingData.income,
+    defaultValues: {
+      incomeSources: [{ name: '', amount: 0, frequency: 'monthly' }],
+    },
     mode: 'onChange',
   });
 
-  // Budget Form
+  // ✅ Budget Form - Initialize with default values
   const budgetForm = useForm({
     resolver: zodResolver(budgetSchema),
-    defaultValues: onboardingData.budget,
+    defaultValues: {
+      monthlyBudget: 0,
+      budgetPeriod: 'monthly',
+      savingsGoal: 0,
+    },
     mode: 'onChange',
   });
+
+  // ✅ Load existing onboarding data if it exists and update forms
+  useEffect(() => {
+    const existingData = localStorage.getItem('onboardingData');
+    if (existingData) {
+      const data = JSON.parse(existingData);
+      setIsEditing(true);
+      
+      // Prepare profile data
+      const profileData = {
+        displayName: data.profile?.displayName || user?.name || '',
+        currency: data.profile?.currency || 'USD',
+      };
+      
+      // Prepare income data - ensure amounts are numbers
+      const incomeData = data.income || { 
+        incomeSources: [{ name: '', amount: 0, frequency: 'monthly' }] 
+      };
+      
+      // Prepare budget data - ensure amounts are numbers
+      const budgetData = data.budget || { 
+        monthlyBudget: 0, 
+        budgetPeriod: 'monthly', 
+        savingsGoal: 0 
+      };
+      
+      // Update state
+      setOnboardingData({
+        profile: profileData,
+        income: incomeData,
+        budget: budgetData,
+      });
+      
+      // ✅ RESET FORMS WITH LOADED DATA
+      profileForm.reset(profileData);
+      incomeForm.reset(incomeData);
+      budgetForm.reset(budgetData);
+    } else {
+      // Reset to defaults if no existing data
+      const defaultProfile = {
+        displayName: user?.name || '',
+        currency: 'USD',
+      };
+      const defaultIncome = {
+        incomeSources: [{ name: '', amount: 0, frequency: 'monthly' }],
+      };
+      const defaultBudget = {
+        monthlyBudget: 0,
+        budgetPeriod: 'monthly',
+        savingsGoal: 0,
+      };
+      
+      setOnboardingData({
+        profile: defaultProfile,
+        income: defaultIncome,
+        budget: defaultBudget,
+      });
+      
+      profileForm.reset(defaultProfile);
+      incomeForm.reset(defaultIncome);
+      budgetForm.reset(defaultBudget);
+    }
+  }, [user, profileForm, incomeForm, budgetForm]);
 
   // Handle Step Navigation
   const handleNext = async () => {
@@ -175,13 +245,11 @@ const OnboardingPage = () => {
         setOnboardingData(prev => ({ ...prev, budget: values }));
       }
     } else if (currentStep === 3) {
-      // Step 3 is the summary/complete screen; no validation required
       isValid = true;
     }
 
     if (isValid) {
       if (currentStep === steps.length - 1) {
-        // Complete onboarding
         await handleComplete();
       } else {
         setCurrentStep(prev => prev + 1);
@@ -197,15 +265,56 @@ const OnboardingPage = () => {
     setCurrentStep(prev => prev + 1);
   };
 
+  // ✅ Save onboarding data to localStorage - WITH NUMBER PARSING
   const handleComplete = async () => {
     setIsLoading(true);
     
     try {
-      // Save onboarding data
-      console.log('✅ Onboarding Data:', onboardingData);
+      // Get the latest form data
+      const profileData = profileForm.getValues();
+      const incomeData = incomeForm.getValues();
+      const budgetData = budgetForm.getValues();
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // ✅ Process income data - ensure amounts are numbers
+      const processedIncomeData = {
+        incomeSources: incomeData.incomeSources.map(source => ({
+          name: source.name,
+          amount: Number(source.amount) || 0,
+          frequency: source.frequency,
+        })),
+      };
+      
+      // ✅ Process budget data - ensure amounts are numbers
+      const processedBudgetData = {
+        monthlyBudget: Number(budgetData.monthlyBudget) || 0,
+        budgetPeriod: budgetData.budgetPeriod,
+        savingsGoal: Number(budgetData.savingsGoal) || 0,
+      };
+      
+      // Combine all onboarding data
+      const onboardingCompleteData = {
+        profile: {
+          displayName: profileData.displayName,
+          currency: profileData.currency,
+        },
+        income: processedIncomeData,
+        budget: processedBudgetData,
+        completed: true,
+        completedAt: new Date().toISOString(),
+      };
+      
+      // 💾 SAVE TO LOCALSTORAGE
+      localStorage.setItem('onboardingData', JSON.stringify(onboardingCompleteData));
+      
+      // ✅ IMPORTANT: Update user in localStorage with onboardingCompleted = true
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      userData.currency = profileData.currency;
+      userData.displayName = profileData.displayName;
+      userData.onboardingCompleted = true;
+      localStorage.setItem('user', JSON.stringify(userData));
+      
+      console.log('✅ Onboarding Data Saved:', onboardingCompleteData);
+      console.log('✅ User Data Updated:', userData);
       
       // Navigate to dashboard
       navigate('/dashboard');
@@ -242,10 +351,10 @@ const OnboardingPage = () => {
           <div className="space-y-6">
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Welcome to FinTrack! 👋
+                {isEditing ? 'Edit Your Profile' : 'Welcome to FinTrack! 👋'}
               </h2>
               <p className="text-gray-600 dark:text-gray-300 mt-2">
-                Let's get your account ready. We'll start with your profile.
+                {isEditing ? 'Update your account settings.' : "Let's get your account ready. We'll start with your profile."}
               </p>
             </div>
 
@@ -281,10 +390,10 @@ const OnboardingPage = () => {
           <div className="space-y-6">
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Add Your Income Sources
+                {isEditing ? 'Edit Income Sources' : 'Add Your Income Sources'}
               </h2>
               <p className="text-gray-600 dark:text-gray-300 mt-2">
-                Tell us about your income so we can track it better.
+                {isEditing ? 'Update your income information.' : 'Tell us about your income so we can track it better.'}
               </p>
             </div>
 
@@ -359,10 +468,10 @@ const OnboardingPage = () => {
           <div className="space-y-6">
             <div className="text-center">
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Set Your Budget Goals
+                {isEditing ? 'Edit Budget Goals' : 'Set Your Budget Goals'}
               </h2>
               <p className="text-gray-600 dark:text-gray-300 mt-2">
-                Help us understand your spending habits.
+                {isEditing ? 'Update your budget goals.' : 'Help us understand your spending habits.'}
               </p>
             </div>
 
@@ -391,6 +500,36 @@ const OnboardingPage = () => {
                 helperText="What's your target monthly spending?"
               />
 
+              {/* ✅ BUDGET VS INCOME WARNING */}
+              {(() => {
+                const monthlyBudget = budgetForm.watch('monthlyBudget') || 0;
+                const totalIncome = onboardingData.income?.incomeSources?.reduce(
+                  (sum, source) => sum + Number(source.amount || 0), 0
+                ) || 0;
+                
+                if (totalIncome > 0 && monthlyBudget > totalIncome) {
+                  return (
+                    <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                      <div className="flex items-start gap-2">
+                        <span className="text-lg">⚠️</span>
+                        <div>
+                          <p className="text-sm font-medium text-yellow-800 dark:text-yellow-300">
+                            Budget Exceeds Income!
+                          </p>
+                          <p className="text-sm text-yellow-700 dark:text-yellow-400">
+                            Your monthly budget <span className="font-medium">{onboardingData.profile.currency}{monthlyBudget}</span> exceeds your total income <span className="font-medium">{onboardingData.profile.currency}{totalIncome}</span> by <span className="font-medium">{onboardingData.profile.currency}{(monthlyBudget - totalIncome).toFixed(0)}</span>.
+                          </p>
+                          <p className="text-xs text-yellow-600 dark:text-yellow-500 mt-1">
+                            💡 Tip: Consider setting a budget below your income to save money.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
               <FormInput
                 label="Savings Goal (Optional)"
                 name="savingsGoal"
@@ -415,10 +554,10 @@ const OnboardingPage = () => {
             
             <div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                You're All Set! 🎉
+                {isEditing ? 'Profile Updated! 🎉' : "You're All Set! 🎉"}
               </h2>
               <p className="text-gray-600 dark:text-gray-300 mt-2">
-                Your account is ready to go. Here's what we've set up:
+                {isEditing ? 'Your profile has been successfully updated.' : 'Your account is ready to go. Here\'s what we\'ve set up:'}
               </p>
             </div>
 
@@ -476,10 +615,10 @@ const OnboardingPage = () => {
   return (
     <>
       <Helmet>
-        <title>Onboarding - FinTrack | Set Up Your Account</title>
+        <title>{isEditing ? 'Edit Profile' : 'Onboarding'} - FinTrack</title>
         <meta 
           name="description" 
-          content="Complete your FinTrack onboarding setup. Set up your profile, add income sources, and define your budget goals." 
+          content={isEditing ? 'Edit your FinTrack profile settings.' : 'Complete your FinTrack onboarding setup.'} 
         />
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
@@ -499,7 +638,7 @@ const OnboardingPage = () => {
         }
         hideBack={currentStep === 0}
         hideSkip={currentStep === steps.length - 1}
-        nextLabel={currentStep === steps.length - 1 ? 'Complete Setup' : 'Next'}
+        nextLabel={currentStep === steps.length - 1 ? (isEditing ? 'Save Changes' : 'Complete Setup') : 'Next'}
       >
         {renderStepContent()}
       </OnboardingLayout>
