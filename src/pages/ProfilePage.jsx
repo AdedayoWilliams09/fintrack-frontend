@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/ProfilePage.jsx
-// COMPLETE FIXED VERSION - Avatar saves to localStorage
+// COMPLETE FIXED VERSION - Accurate timezones with Lagos
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -16,7 +16,8 @@ import {
   FiSave,
   FiCalendar,
   FiDollarSign,
-  FiGlobe
+  FiGlobe,
+  FiInfo
 } from 'react-icons/fi';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Button from '../components/common/Button';
@@ -50,37 +51,97 @@ const currencyOptions = [
   { value: 'INR', label: 'INR (₹)' },
 ];
 
+// ✅ ACCURATE TIMEZONES WITH LAGOS
 const timezoneOptions = [
+  // Africa
+  { value: 'Africa/Lagos', label: 'Africa/Lagos (UTC+01:00) - Nigeria' },
+  { value: 'Africa/Cairo', label: 'Africa/Cairo (UTC+02:00) - Egypt' },
+  { value: 'Africa/Johannesburg', label: 'Africa/Johannesburg (UTC+02:00) - South Africa' },
+  { value: 'Africa/Nairobi', label: 'Africa/Nairobi (UTC+03:00) - Kenya' },
+  { value: 'Africa/Casablanca', label: 'Africa/Casablanca (UTC+01:00) - Morocco' },
+  { value: 'Africa/Accra', label: 'Africa/Accra (UTC+00:00) - Ghana' },
+  { value: 'Africa/Douala', label: 'Africa/Douala (UTC+01:00) - Cameroon' },
+  
+  // North America
+  { value: 'America/New_York', label: 'America/New_York (UTC-05:00) - Eastern Time' },
+  { value: 'America/Chicago', label: 'America/Chicago (UTC-06:00) - Central Time' },
+  { value: 'America/Denver', label: 'America/Denver (UTC-07:00) - Mountain Time' },
+  { value: 'America/Los_Angeles', label: 'America/Los_Angeles (UTC-08:00) - Pacific Time' },
+  { value: 'America/Toronto', label: 'America/Toronto (UTC-05:00) - Canada' },
+  { value: 'America/Mexico_City', label: 'America/Mexico_City (UTC-06:00) - Mexico' },
+  { value: 'America/Vancouver', label: 'America/Vancouver (UTC-08:00) - Canada' },
+  
+  // Europe
+  { value: 'Europe/London', label: 'Europe/London (UTC+00:00) - United Kingdom' },
+  { value: 'Europe/Paris', label: 'Europe/Paris (UTC+01:00) - France' },
+  { value: 'Europe/Berlin', label: 'Europe/Berlin (UTC+01:00) - Germany' },
+  { value: 'Europe/Madrid', label: 'Europe/Madrid (UTC+01:00) - Spain' },
+  { value: 'Europe/Rome', label: 'Europe/Rome (UTC+01:00) - Italy' },
+  { value: 'Europe/Amsterdam', label: 'Europe/Amsterdam (UTC+01:00) - Netherlands' },
+  { value: 'Europe/Moscow', label: 'Europe/Moscow (UTC+03:00) - Russia' },
+  { value: 'Europe/Istanbul', label: 'Europe/Istanbul (UTC+03:00) - Turkey' },
+  { value: 'Europe/Dublin', label: 'Europe/Dublin (UTC+00:00) - Ireland' },
+  
+  // Asia
+  { value: 'Asia/Dubai', label: 'Asia/Dubai (UTC+04:00) - UAE' },
+  { value: 'Asia/Kolkata', label: 'Asia/Kolkata (UTC+05:30) - India' },
+  { value: 'Asia/Singapore', label: 'Asia/Singapore (UTC+08:00) - Singapore' },
+  { value: 'Asia/Tokyo', label: 'Asia/Tokyo (UTC+09:00) - Japan' },
+  { value: 'Asia/Shanghai', label: 'Asia/Shanghai (UTC+08:00) - China' },
+  { value: 'Asia/Hong_Kong', label: 'Asia/Hong_Kong (UTC+08:00) - Hong Kong' },
+  { value: 'Asia/Bangkok', label: 'Asia/Bangkok (UTC+07:00) - Thailand' },
+  { value: 'Asia/Jakarta', label: 'Asia/Jakarta (UTC+07:00) - Indonesia' },
+  { value: 'Asia/Kuala_Lumpur', label: 'Asia/Kuala_Lumpur (UTC+08:00) - Malaysia' },
+  { value: 'Asia/Manila', label: 'Asia/Manila (UTC+08:00) - Philippines' },
+  { value: 'Asia/Seoul', label: 'Asia/Seoul (UTC+09:00) - South Korea' },
+  { value: 'Asia/Taipei', label: 'Asia/Taipei (UTC+08:00) - Taiwan' },
+  
+  // Australia & Pacific
+  { value: 'Australia/Sydney', label: 'Australia/Sydney (UTC+10:00) - Australia (AEDT)' },
+  { value: 'Australia/Melbourne', label: 'Australia/Melbourne (UTC+10:00) - Australia' },
+  { value: 'Australia/Brisbane', label: 'Australia/Brisbane (UTC+10:00) - Australia' },
+  { value: 'Australia/Perth', label: 'Australia/Perth (UTC+08:00) - Australia' },
+  { value: 'Pacific/Auckland', label: 'Pacific/Auckland (UTC+12:00) - New Zealand' },
+  { value: 'Pacific/Fiji', label: 'Pacific/Fiji (UTC+12:00) - Fiji' },
+  
+  // South America
+  { value: 'America/Sao_Paulo', label: 'America/Sao_Paulo (UTC-03:00) - Brazil' },
+  { value: 'America/Buenos_Aires', label: 'America/Buenos_Aires (UTC-03:00) - Argentina' },
+  { value: 'America/Bogota', label: 'America/Bogota (UTC-05:00) - Colombia' },
+  { value: 'America/Santiago', label: 'America/Santiago (UTC-04:00) - Chile' },
+  { value: 'America/Lima', label: 'America/Lima (UTC-05:00) - Peru' },
+  
+  // UTC Offsets (fallback)
   { value: 'UTC-12:00', label: 'UTC-12:00' },
   { value: 'UTC-11:00', label: 'UTC-11:00' },
   { value: 'UTC-10:00', label: 'UTC-10:00' },
   { value: 'UTC-09:00', label: 'UTC-09:00' },
-  { value: 'UTC-08:00', label: 'UTC-08:00 (Pacific Time)' },
-  { value: 'UTC-07:00', label: 'UTC-07:00 (Mountain Time)' },
-  { value: 'UTC-06:00', label: 'UTC-06:00 (Central Time)' },
-  { value: 'UTC-05:00', label: 'UTC-05:00 (Eastern Time)' },
+  { value: 'UTC-08:00', label: 'UTC-08:00' },
+  { value: 'UTC-07:00', label: 'UTC-07:00' },
+  { value: 'UTC-06:00', label: 'UTC-06:00' },
+  { value: 'UTC-05:00', label: 'UTC-05:00' },
   { value: 'UTC-04:00', label: 'UTC-04:00' },
   { value: 'UTC-03:00', label: 'UTC-03:00' },
   { value: 'UTC-02:00', label: 'UTC-02:00' },
   { value: 'UTC-01:00', label: 'UTC-01:00' },
-  { value: 'UTC+00:00', label: 'UTC+00:00 (GMT)' },
-  { value: 'UTC+01:00', label: 'UTC+01:00 (CET)' },
-  { value: 'UTC+02:00', label: 'UTC+02:00 (EET)' },
+  { value: 'UTC+00:00', label: 'UTC+00:00' },
+  { value: 'UTC+01:00', label: 'UTC+01:00' },
+  { value: 'UTC+02:00', label: 'UTC+02:00' },
   { value: 'UTC+03:00', label: 'UTC+03:00' },
   { value: 'UTC+03:30', label: 'UTC+03:30' },
   { value: 'UTC+04:00', label: 'UTC+04:00' },
   { value: 'UTC+04:30', label: 'UTC+04:30' },
   { value: 'UTC+05:00', label: 'UTC+05:00' },
-  { value: 'UTC+05:30', label: 'UTC+05:30 (India)' },
+  { value: 'UTC+05:30', label: 'UTC+05:30' },
   { value: 'UTC+05:45', label: 'UTC+05:45' },
   { value: 'UTC+06:00', label: 'UTC+06:00' },
   { value: 'UTC+06:30', label: 'UTC+06:30' },
   { value: 'UTC+07:00', label: 'UTC+07:00' },
-  { value: 'UTC+08:00', label: 'UTC+08:00 (SGT)' },
+  { value: 'UTC+08:00', label: 'UTC+08:00' },
   { value: 'UTC+08:45', label: 'UTC+08:45' },
-  { value: 'UTC+09:00', label: 'UTC+09:00 (JST)' },
+  { value: 'UTC+09:00', label: 'UTC+09:00' },
   { value: 'UTC+09:30', label: 'UTC+09:30' },
-  { value: 'UTC+10:00', label: 'UTC+10:00 (AEST)' },
+  { value: 'UTC+10:00', label: 'UTC+10:00' },
   { value: 'UTC+10:30', label: 'UTC+10:30' },
   { value: 'UTC+11:00', label: 'UTC+11:00' },
   { value: 'UTC+12:00', label: 'UTC+12:00' },
@@ -103,11 +164,12 @@ const ProfilePage = () => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [updateError, setUpdateError] = useState('');
+  const [isAvatarChanged, setIsAvatarChanged] = useState(false);
 
   // Get currency from onboarding
   const [defaultCurrency, setDefaultCurrency] = useState('USD');
 
-  // ✅ Load avatar from localStorage on mount
+  // Load avatar from localStorage on mount
   useEffect(() => {
     const savedAvatar = localStorage.getItem('userAvatar');
     if (savedAvatar) {
@@ -136,7 +198,7 @@ const ProfilePage = () => {
       name: user?.name || '',
       email: user?.email || '',
       currency: user?.currency || defaultCurrency || 'USD',
-      timezone: user?.timezone || 'UTC+00:00',
+      timezone: user?.timezone || 'Africa/Lagos', // 👈 Default to Lagos
     },
   });
 
@@ -147,7 +209,7 @@ const ProfilePage = () => {
         name: user.name || '',
         email: user.email || '',
         currency: user.currency || defaultCurrency || 'USD',
-        timezone: user.timezone || 'UTC+00:00',
+        timezone: user.timezone || 'Africa/Lagos',
       });
     }
   }, [user, defaultCurrency, reset]);
@@ -156,19 +218,16 @@ const ProfilePage = () => {
     fileInputRef.current?.click();
   };
 
-  // ✅ FIXED: Save avatar to localStorage
   const handleAvatarChange = (e) => {
     const file = e.target.files[0];
     if (file) {
       setAvatar(file);
+      setIsAvatarChanged(true);
       const reader = new FileReader();
       reader.onloadend = () => {
         const imageData = reader.result;
         setAvatarPreview(imageData);
-        // ✅ Save avatar to localStorage
         localStorage.setItem('userAvatar', imageData);
-        
-        // Also update user in localStorage
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
         userData.avatar = imageData;
         localStorage.setItem('user', JSON.stringify(userData));
@@ -177,16 +236,14 @@ const ProfilePage = () => {
     }
   };
 
-  // ✅ FIXED: Remove avatar from localStorage
   const handleRemoveAvatar = () => {
     setAvatar(null);
     setAvatarPreview(null);
+    setIsAvatarChanged(true);
     localStorage.removeItem('userAvatar');
-    
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     delete userData.avatar;
     localStorage.setItem('user', JSON.stringify(userData));
-    
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -208,7 +265,6 @@ const ProfilePage = () => {
       
       localStorage.setItem('user', JSON.stringify(updatedUser));
       
-      // Also update onboarding data
       const onboardingData = localStorage.getItem('onboardingData');
       if (onboardingData) {
         try {
@@ -229,6 +285,7 @@ const ProfilePage = () => {
       }));
       
       setSuccessMessage('Profile updated successfully!');
+      setIsAvatarChanged(false);
       
       reset({
         name: data.name,
@@ -244,7 +301,6 @@ const ProfilePage = () => {
     }
   };
 
-  // Get initials for avatar
   const getInitials = () => {
     if (!user?.name) return 'U';
     return user.name
@@ -255,7 +311,6 @@ const ProfilePage = () => {
       .slice(0, 2);
   };
 
-  // Format date
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -277,6 +332,13 @@ const ProfilePage = () => {
     );
   }
 
+  const getButtonText = () => {
+    if (isUpdating) return 'Saving...';
+    if (isAvatarChanged && !isDirty) return 'Save Avatar';
+    if (isAvatarChanged || isDirty) return 'Save Changes';
+    return 'Save Changes';
+  };
+
   return (
     <>
       <Helmet>
@@ -287,7 +349,6 @@ const ProfilePage = () => {
 
       <DashboardLayout>
         <div className="max-w-3xl mx-auto">
-          {/* Header */}
           <div className="mb-6">
             <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
               Profile
@@ -300,7 +361,6 @@ const ProfilePage = () => {
           {/* Avatar Section */}
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
             <div className="flex flex-col sm:flex-row items-center gap-6">
-              {/* Avatar */}
               <div className="relative group">
                 <div 
                   className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white text-3xl font-bold cursor-pointer hover:opacity-90 transition-opacity"
@@ -332,7 +392,6 @@ const ProfilePage = () => {
                 />
               </div>
 
-              {/* Avatar Actions */}
               <div className="flex-1 text-center sm:text-left">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                   Profile Photo
@@ -431,10 +490,15 @@ const ProfilePage = () => {
                   touched={touchedFields.timezone}
                   required
                   icon={<FiGlobe className="w-5 h-5" />}
+                  helperText={
+                    <span className="flex items-center gap-1 text-xs text-gray-400">
+                      <FiInfo className="w-3 h-3" />
+                      Used for transaction dates and reports
+                    </span>
+                  }
                 />
               </div>
 
-              {/* Member Since */}
               <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
                 <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
                   <FiCalendar className="w-4 h-4" />
@@ -444,7 +508,6 @@ const ProfilePage = () => {
                 </div>
               </div>
 
-              {/* Actions */}
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <Button
                   type="submit"
@@ -452,10 +515,10 @@ const ProfilePage = () => {
                   size="lg"
                   fullWidth
                   loading={isUpdating}
-                  disabled={isUpdating || !isDirty}
+                  disabled={isUpdating || (!isDirty && !isAvatarChanged)}
                 >
                   <FiSave className="w-4 h-4 mr-1" />
-                  Save Changes
+                  {getButtonText()}
                 </Button>
                 <Button
                   type="button"
@@ -467,8 +530,9 @@ const ProfilePage = () => {
                       name: user?.name || '',
                       email: user?.email || '',
                       currency: user?.currency || defaultCurrency || 'USD',
-                      timezone: user?.timezone || 'UTC+00:00',
+                      timezone: user?.timezone || 'Africa/Lagos',
                     });
+                    setIsAvatarChanged(false);
                   }}
                   disabled={isUpdating}
                 >
