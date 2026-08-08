@@ -21,6 +21,7 @@ const footerLinks = {
     { name: 'Features', href: '/features' },
     { name: 'Pricing', href: '/pricing' },
     { name: 'FAQ', href: '/faq' },
+    { name: 'Support', href: '/support' },
     { name: 'Changelog', href: '/changelog' },
   ],
   company: [

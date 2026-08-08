@@ -34,6 +34,7 @@ const SavingsPage = lazy(() => import('./pages/SavingsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const SupportPage = lazy(() => import('./pages/SupportPage'));
 
 
 
@@ -162,6 +163,15 @@ export const router = createBrowserRouter([
   element: (
     <Suspense fallback={<LoadingFallback />}>
       <VerifyEmailPage />
+    </Suspense>
+  ),
+},
+
+{
+  path: '/support',
+  element: (
+    <Suspense fallback={<LoadingFallback />}>
+      <SupportPage />
     </Suspense>
   ),
 },
