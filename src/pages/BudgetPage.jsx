@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/BudgetPage.jsx
-// COMPLETE FIXED VERSION - With all warnings including Total Budget vs Monthly Target
+// COMPLETE FIXED VERSION - No infinite loading loop
 
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -33,12 +33,15 @@ const BudgetPage = () => {
   const [currencySymbol, setCurrencySymbol] = useState('$');
   const [defaultBudget, setDefaultBudget] = useState(0);
   const [onboardingIncome, setOnboardingIncome] = useState(0);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
+  // ✅ FIXED: Only fetch once on mount, not on every change
   useEffect(() => {
-    if (budgets.length === 0) {
+    if (isInitialLoad) {
       dispatch(fetchBudgets());
+      setIsInitialLoad(false);
     }
-  }, [dispatch, budgets]);
+  }, [dispatch, isInitialLoad]);
 
   // Get currency and onboarding data
   useEffect(() => {
@@ -149,7 +152,8 @@ const BudgetPage = () => {
   const monthlyTarget = defaultBudget || 0;
   const existingCategories = budgets.map(b => b.category);
 
-  if (isLoading) {
+  // ✅ Only show loading on initial load
+  if (isLoading && isInitialLoad) {
     return (
       <DashboardLayout>
         <div className="max-w-7xl mx-auto">
@@ -183,7 +187,7 @@ const BudgetPage = () => {
             </Button>
           </div>
 
-          {/* ⚠️ TOTAL BUDGET VS MONTHLY TARGET WARNING */}
+          {/* ⚠️ Total Budget vs Monthly Target Warning */}
           {monthlyTarget > 0 && totalCategoryBudgets > monthlyTarget && (
             <div className="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
               <div className="flex items-start gap-3">
@@ -352,6 +356,7 @@ const BudgetPage = () => {
             
             return (
               <>
+                {/* Summary Stats */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
                   <div className="bg-white dark:bg-gray-800 rounded-lg p-3 shadow border border-gray-200 dark:border-gray-700">
                     <p className="text-xs text-gray-500 dark:text-gray-400">Total Budget</p>
@@ -379,6 +384,7 @@ const BudgetPage = () => {
                   </div>
                 </div>
 
+                {/* Budget Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {budgetsWithSpent.map((budget, index) => (
                     <BudgetCard
@@ -392,6 +398,7 @@ const BudgetPage = () => {
                   ))}
                 </div>
 
+                {/* Unbudgeted Expenses Card */}
                 {unbudgetedExpenses > 0 && (
                   <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
                     <div className="flex items-center justify-between">
