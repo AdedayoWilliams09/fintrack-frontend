@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/auth/LoginPage.jsx
-// COMPLETE FIXED VERSION - Preserves onboarding data
+// COMPLETE - Copy and paste this entire file
 
 import React, { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
@@ -7,11 +7,20 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { FiEye, FiEyeOff, FiLock, FiMail, FiShield } from "react-icons/fi";
+import { 
+  FiEye, 
+  FiEyeOff, 
+  FiLock, 
+  FiMail, 
+  FiShield,
+  FiStar
+} from "react-icons/fi";
+import { useDispatch } from "react-redux";
 import AuthLayout from "../../components/layout/AuthLayout";
 import Button from "../../components/common/Button";
 import FormInput from "../../components/common/FormInput";
 import { useAuth } from "../../hooks/useAuth";
+import { loginSuccess } from "../../store/authSlice";
 
 /**
  *  Login Form Validation Schema
@@ -30,10 +39,20 @@ const loginSchema = z.object({
 
 /**
  *  Login Page
+ * 
+ *  Child Explanation:
+ * "This is the door to your FinTrack account. You need to enter your email
+ * and password to get in. There's also a special admin door for testing!"
+ * 
+ *  Technical Explanation:
+ * "Login page with form validation, demo mode support, and admin demo login.
+ * Uses react-hook-form with Zod validation. Handles authentication and
+ * redirects based on user role and onboarding status."
  */
 const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useDispatch();
   const { login, isLoading, error, clearError, isAuthenticated } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -60,17 +79,17 @@ const LoginPage = () => {
     },
   });
 
-  // ✅ FIXED: Don't clear onboarding data on login
+  /**
+   * Handle regular login form submission
+   */
   const onSubmit = async (data) => {
     setLoginError(null);
     clearError();
 
     try {
-      // ✅ Only clear session tokens, NOT user data
+      // Clear session tokens
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
-      
-      // ✅ Keep onboardingData and user - they contain user's settings
 
       await login({
         email: data.email,
@@ -93,7 +112,56 @@ const LoginPage = () => {
     }
   };
 
-  // Handle Enter key press
+  /**
+   * Admin Demo Login - Bypasses normal login for testing
+   * 
+   * Child Explanation:
+   * "This is a special door that only admins can use. It lets you test
+   * the admin dashboard without having to set up a real admin account."
+   * 
+   * Technical Explanation:
+   * "Creates a mock admin user with admin role and dispatches loginSuccess
+   * directly to Redux, bypassing the API call. Used for frontend development
+   * and testing of admin features."
+   */
+  const handleAdminDemoLogin = () => {
+    console.log('🔐 Admin Demo Login: Creating admin session...');
+    
+    // Create admin user with all required fields
+    const adminUser = {
+      id: 'admin-001',
+      name: 'Administrator',
+      email: 'admin@fintrack.com',
+      role: 'admin', // ⭐ THIS IS THE KEY - Makes it work!
+      plan: 'business',
+      currency: 'USD',
+      onboardingCompleted: true,
+      isVerified: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    
+    const adminToken = 'admin-demo-jwt-token-' + Date.now();
+
+    // Save to localStorage (so it persists across refreshes)
+    localStorage.setItem('accessToken', adminToken);
+    localStorage.setItem('user', JSON.stringify(adminUser));
+    
+    // Dispatch to Redux
+    dispatch(loginSuccess({ 
+      user: adminUser, 
+      token: adminToken 
+    }));
+    
+    console.log('✅ Admin login successful! Redirecting to /admin...');
+    
+    // Navigate to admin dashboard
+    navigate('/admin');
+  };
+
+  /**
+   * Handle Enter key press
+   */
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !isLoading) {
       handleSubmit(onSubmit)();
@@ -226,6 +294,37 @@ const LoginPage = () => {
               >
                 Sign up
               </Link>
+            </p>
+          </div>
+
+          {/* DEMO LOGIN SECTION - Admin Access */}
+          <div className="space-y-3">
+            {/* Divider */}
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300 dark:border-gray-700"></div>
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-3 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+                  Demo Access
+                </span>
+              </div>
+            </div>
+
+            {/* Admin Demo Login Button */}
+            <button
+              onClick={handleAdminDemoLogin}
+              type="button"
+              className="w-full py-3 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-3 shadow-md hover:shadow-lg"
+            >
+              <FiShield className="w-5 h-5" />
+              <span>Admin Demo Login</span>
+              <FiStar className="w-4 h-4 text-yellow-300" />
+            </button>
+
+            {/* Info text */}
+            <p className="text-xs text-center text-gray-500 dark:text-gray-400">
+              🚀 One-click access to admin dashboard for testing
             </p>
           </div>
 

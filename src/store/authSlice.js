@@ -1,5 +1,5 @@
 // FILE: frontend/src/store/authSlice.js
-// COMPLETE FIXED VERSION
+// COMPLETE FIXED VERSION - WITH ADMIN SUPPORT
 
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import api from "../utils/axiosConfig";
@@ -26,7 +26,7 @@ const isDemoMode = () => {
 };
 
 /**
- * 🚀 Login Async Thunk (with Demo Mode)
+ * 🚀 Login Async Thunk (with Demo Mode + Admin Support)
  */
 export const login = createAsyncThunk(
   "auth/login",
@@ -41,6 +41,13 @@ export const login = createAsyncThunk(
         credentials.password &&
         credentials.password.length >= 6
       ) {
+        // ✅ CHECK: Is this an admin login?
+        const adminEmails = ['admin@example.com', 'admin@fintrack.com', 'admin@test.com'];
+        const isAdminEmail = adminEmails.includes(credentials.email.toLowerCase());
+        const adminPasswords = ['Admin123!', 'admin123', 'Admin@123'];
+        const isAdminPassword = adminPasswords.includes(credentials.password);
+        const isAdmin = isAdminEmail && isAdminPassword;
+
         // ✅ CHECK: Does this user have existing onboarding data?
         const existingOnboarding = localStorage.getItem('onboardingData');
         let onboardingCompleted = false;
@@ -61,19 +68,25 @@ export const login = createAsyncThunk(
         }
 
         const demoUser = {
-          id: "demo-user-123",
-          name: userDisplayName,
+          id: isAdmin ? "admin-001" : "demo-user-" + Date.now(),
+          name: isAdmin ? "Administrator" : userDisplayName,
           email: credentials.email,
-          role: "user",
-          plan: "free",
+          role: isAdmin ? "admin" : "user", // ⭐ Sets admin role!
+          plan: isAdmin ? "business" : "free",
           currency: userCurrency,
-          onboardingCompleted: onboardingCompleted,
+          onboardingCompleted: isAdmin ? true : onboardingCompleted,
+          isVerified: true,
+          createdAt: new Date().toISOString(),
         };
-        const demoToken = "demo-jwt-token-12345";
+        
+        const demoToken = isAdmin 
+          ? "admin-demo-jwt-token-" + Date.now()
+          : "demo-jwt-token-" + Date.now();
 
         localStorage.setItem("accessToken", demoToken);
         localStorage.setItem("user", JSON.stringify(demoUser));
 
+        console.log(`✅ Demo login successful! Role: ${demoUser.role}`);
         return { token: demoToken, user: demoUser };
       } else {
         return rejectWithValue(
@@ -127,6 +140,7 @@ export const register = createAsyncThunk(
         role: "user",
         plan: "free",
         onboardingCompleted: false,
+        isVerified: false,
         createdAt: new Date().toISOString(),
       };
 
@@ -340,7 +354,7 @@ export const updateProfile = createAsyncThunk(
   "auth/updateProfile",
   async (userData, { rejectWithValue }) => {
     if (isDemoMode()) {
-      console.log("🔐 Demo Mode: Simulating profile update for", userData.email);
+      console.log("🔐 Demo Mode: Simulating profile update for", userData.email || userData.name);
 
       await new Promise((resolve) => setTimeout(resolve, 800));
 
@@ -496,6 +510,16 @@ const authSlice = createSlice({
       localStorage.setItem("accessToken", action.payload.token);
       localStorage.setItem("user", JSON.stringify(action.payload.user));
     },
+    // ✅ NEW: loginSuccess reducer for direct admin login
+    loginSuccess: (state, action) => {
+      state.user = action.payload.user;
+      state.token = action.payload.token;
+      state.isAuthenticated = true;
+      state.isLoading = false;
+      state.error = null;
+      localStorage.setItem("accessToken", action.payload.token);
+      localStorage.setItem("user", JSON.stringify(action.payload.user));
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -575,7 +599,7 @@ const authSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload || "Failed to verify email";
       })
-      // ✅ Update Profile - FIXED: Properly placed here
+      // Update Profile
       .addCase(updateProfile.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -627,7 +651,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError, setUser } = authSlice.actions;
+export const { clearError, setUser, loginSuccess } = authSlice.actions;
 
 export const selectAuth = (state) => state.auth;
 export const selectUser = (state) => state.auth.user;

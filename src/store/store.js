@@ -8,6 +8,7 @@ import transactionReducer from './transactionSlice';
 import budgetReducer from './budgetSlice';
 import savingsReducer from './savingsSlice';
 import notificationsReducer from './notificationsSlice';
+import adminReducer from './adminSlice';
 
 /**
  *  Redux Store Configuration
@@ -29,6 +30,7 @@ export const store = configureStore({
     budgets: budgetReducer,
     savings: savingsReducer,
      notifications: notificationsReducer,
+     admin: adminReducer,
   },
   // DevTools is automatically enabled in development
   devTools: process.env.NODE_ENV !== 'production',
