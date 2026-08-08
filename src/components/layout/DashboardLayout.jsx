@@ -1,5 +1,5 @@
 // FILE: frontend/src/components/layout/DashboardLayout.jsx
-// FIXED: Display avatar from localStorage
+// COMPLETE FIXED VERSION
 
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -21,6 +21,8 @@ import {
 } from 'react-icons/fi';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
+import { useSelector } from 'react-redux';
+import { selectUnreadCount } from '../../store/notificationsSlice';
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: FiHome },
@@ -40,6 +42,9 @@ const DashboardLayout = ({ children }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  
+  // ✅ Get unread count from Redux
+  const unreadCount = useSelector(selectUnreadCount) || 0;
 
   // ✅ Load avatar from localStorage
   useEffect(() => {
@@ -234,7 +239,7 @@ const DashboardLayout = ({ children }) => {
           width: isDesktop ? 'calc(100% - 288px)' : '100%',
         }}
       >
-        {/* Header - WITH AVATAR */}
+        {/* Header - WITH NOTIFICATION BELL */}
         <header className="sticky top-0 z-30 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <div className="flex items-center justify-between px-3 md:px-4 py-2 md:py-3">
             <div className="flex items-center space-x-3">
@@ -249,12 +254,21 @@ const DashboardLayout = ({ children }) => {
               </h1>
             </div>
             <div className="flex items-center space-x-2">
-              <button
-                className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-                aria-label="Notifications"
-              >
-                <FiBell className="w-5 h-5" />
-              </button>
+              {/* 👈 Notification Bell with Unread Count */}
+              <Link to="/notifications" className="relative">
+                <button
+                  className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                  aria-label="Notifications"
+                >
+                  <FiBell className="w-5 h-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+              </Link>
+              
               <button
                 onClick={toggleTheme}
                 className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center lg:hidden"
@@ -262,6 +276,7 @@ const DashboardLayout = ({ children }) => {
               >
                 {theme === 'dark' ? <FiSun className="w-5 h-5" /> : <FiMoon className="w-5 h-5" />}
               </button>
+              
               {/* 👈 Avatar in header with fallback */}
               <Link to="/profile">
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 overflow-hidden bg-gradient-to-br from-blue-500 to-purple-500 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all">
