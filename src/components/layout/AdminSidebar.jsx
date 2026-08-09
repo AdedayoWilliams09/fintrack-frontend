@@ -1,5 +1,6 @@
 // FILE: frontend/src/components/layout/AdminSidebar.jsx
-// CREATED: New file
+// UPDATED - Added Users link
+
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
@@ -19,7 +20,7 @@ const AdminSidebar = ({ isOpen, setIsOpen }) => {
 
   const navItems = [
     { path: '/admin', icon: FiHome, label: 'Dashboard' },
-    { path: '/admin/users', icon: FiUsers, label: 'Users' },
+    { path: '/admin/users', icon: FiUsers, label: 'Users' }, // ✅ Added
     { path: '/admin/transactions', icon: FiCreditCard, label: 'Transactions' },
     { path: '/admin/analytics', icon: FiBarChart2, label: 'Analytics' },
     { path: '/admin/settings', icon: FiSettings, label: 'Settings' },

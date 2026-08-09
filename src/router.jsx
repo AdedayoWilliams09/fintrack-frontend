@@ -1,12 +1,11 @@
 // FILE: frontend/src/router.jsx
-// MODIFIED: Added admin routes and AdminLayout
+// UPDATED - With MaintenancePage
 
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Link } from 'react-router-dom';
 import Spinner from './components/common/Spinner';
 import RootLayout from './components/layout/RootLayout';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-// NEW: Import AdminLayout and AdminProtectedRoute
 import AdminLayout from './components/layout/AdminLayout';
 import AdminProtectedRoute from './components/auth/AdminProtectedRoute';
 
@@ -46,8 +45,17 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 
-// NEW: Admin Pages
+// Admin Pages
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
+const AdminSettingsPage = lazy(() => import('./pages/AdminSettingsPage'));
+
+// Error Pages
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const ServerErrorPage = lazy(() => import('./pages/ServerErrorPage'));
+
+// 🆕 Utility Pages
+const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 
 // ============================================
 //  LOADING FALLBACK
@@ -63,23 +71,12 @@ const LoadingFallback = () => (
 //  ROUTER CONFIGURATION
 // ============================================
 
-/**
- *  Router Configuration
- * 
- *  Child Explanation:
- * "This is like a map that shows which page to display for each URL.
- * When someone goes to /, they see the HomePage. When they go to /about, they see AboutPage."
- * 
- *  Technical Explanation:
- * "React Router configuration with lazy loading for code splitting.
- * Each route is wrapped with Suspense for loading states."
- */
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
     children: [
       // ==========================================
-      //  PUBLIC ROUTES (no authentication needed)
+      //  PUBLIC ROUTES
       // ==========================================
       {
         path: '/',
@@ -153,10 +150,6 @@ export const router = createBrowserRouter([
           </Suspense>
         ),
       },
-
-      // ==========================================
-      //  AUTH ROUTES (guest only - redirect if logged in)
-      // ==========================================
       {
         path: '/login',
         element: (
@@ -197,9 +190,17 @@ export const router = createBrowserRouter([
           </Suspense>
         ),
       },
+      {
+        path: '/maintenance',
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <MaintenancePage />
+          </Suspense>
+        ),
+      },
 
       // ==========================================
-      //  PROTECTED USER ROUTES (authenticated only)
+      //  PROTECTED USER ROUTES
       // ==========================================
       {
         path: '/dashboard',
@@ -323,7 +324,7 @@ export const router = createBrowserRouter([
       },
 
       // ==========================================
-      //  NEW: ADMIN ROUTES (admin only)
+      //  ADMIN ROUTES
       // ==========================================
       {
         path: '/admin',
@@ -343,30 +344,41 @@ export const router = createBrowserRouter([
               </Suspense>
             ),
           },
-          // Future admin routes will go here
-          // {
-          //   path: 'users',
-          //   element: <AdminUsersPage />,
-          // },
-          // {
-          //   path: 'transactions',
-          //   element: <AdminTransactionsPage />,
-          // },
-          // {
-          //   path: 'settings',
-          //   element: <AdminSettingsPage />,
-          // },
+          {
+            path: 'users',
+            element: (
+              <Suspense fallback={<LoadingFallback />}>
+                <AdminUsersPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'settings',
+            element: (
+              <Suspense fallback={<LoadingFallback />}>
+                <AdminSettingsPage />
+              </Suspense>
+            ),
+          },
         ],
       },
 
       // ==========================================
-      //  404 / ERROR ROUTES
+      //  ERROR ROUTES
       // ==========================================
       {
         path: '/404',
         element: (
           <Suspense fallback={<LoadingFallback />}>
-            <div>404 - Page Not Found</div>
+            <NotFoundPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: '/500',
+        element: (
+          <Suspense fallback={<LoadingFallback />}>
+            <ServerErrorPage />
           </Suspense>
         ),
       },
