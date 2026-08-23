@@ -1,9 +1,10 @@
 // FILE: frontend/src/pages/OnboardingPage.jsx
-// COMPLETE FIXED VERSION - With Budget vs Income warning
+// COMPLETE FIXED - Saves currency to backend
 
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,18 +14,15 @@ import {
   FiTarget, 
   FiCheckCircle,
   FiPlus,
-  FiTrash2,
-  FiArrowRight
+  FiTrash2
 } from 'react-icons/fi';
 import { useAuth } from '../hooks/useAuth';
+import { updateUser, selectUser, setUser, updateProfile } from '../store/authSlice';
 import OnboardingLayout from '../components/onboarding/OnboardingLayout';
 import Button from '../components/common/Button';
 import FormInput from '../components/common/FormInput';
 import FormSelect from '../components/common/FormSelect';
 
-/**
- * 📋 Step Definitions
- */
 const steps = [
   { id: 'profile', label: 'Profile' },
   { id: 'income', label: 'Income' },
@@ -32,9 +30,6 @@ const steps = [
   { id: 'complete', label: 'Complete' },
 ];
 
-/**
- * 📋 Currency Options
- */
 const currencyOptions = [
   { value: 'USD', label: 'USD ($)' },
   { value: 'EUR', label: 'EUR (€)' },
@@ -48,9 +43,6 @@ const currencyOptions = [
   { value: 'INR', label: 'INR (₹)' },
 ];
 
-/**
- * 📋 Income Frequency Options
- */
 const frequencyOptions = [
   { value: 'weekly', label: 'Weekly' },
   { value: 'biweekly', label: 'Bi-Weekly' },
@@ -60,18 +52,12 @@ const frequencyOptions = [
   { value: 'irregular', label: 'Irregular' },
 ];
 
-/**
- * 📋 Budget Period Options
- */
 const budgetPeriodOptions = [
   { value: 'weekly', label: 'Weekly' },
   { value: 'monthly', label: 'Monthly' },
   { value: 'yearly', label: 'Yearly' },
 ];
 
-/**
- * 📋 Step 1: Profile Schema
- */
 const profileSchema = z.object({
   displayName: z.string()
     .min(2, 'Display name is required')
@@ -80,9 +66,6 @@ const profileSchema = z.object({
     .min(1, 'Please select your preferred currency'),
 });
 
-/**
- * 📋 Step 2: Income Schema
- */
 const incomeSchema = z.object({
   incomeSources: z.array(z.object({
     name: z.string()
@@ -94,9 +77,6 @@ const incomeSchema = z.object({
   })).min(1, 'Please add at least one income source'),
 });
 
-/**
- * 📋 Step 3: Budget Schema
- */
 const budgetSchema = z.object({
   monthlyBudget: z.coerce.number()
     .min(0, 'Budget must be 0 or greater'),
@@ -107,39 +87,72 @@ const budgetSchema = z.object({
     .optional(),
 });
 
-/**
- * 🏠 Onboarding Page
- */
 const OnboardingPage = () => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { user, isAuthenticated } = useAuth();
+  const reduxUser = useSelector(selectUser);
   const [currentStep, setCurrentStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  
+  // ✅ Get the CURRENT user from localStorage (re-evaluated on each render)
+  const getCurrentUser = () => {
+    try {
+      const stored = localStorage.getItem('user');
+      if (stored) {
+        return JSON.parse(stored);
+      }
+    } catch (e) {
+      console.error('Error parsing user:', e);
+    }
+    return user || { name: '', currency: 'USD' };
+  };
+
+  const currentUser = getCurrentUser();
+  console.log('🔍 Onboarding - Current user:', currentUser);
+
+  // ✅ Get user-specific onboarding storage key
+  const getOnboardingStorageKey = () => {
+    try {
+      const user = localStorage.getItem('user');
+      if (user) {
+        const parsed = JSON.parse(user);
+        const userId = parsed.id || parsed._id || 'anonymous';
+        return `onboardingData_${userId}`;
+      }
+    } catch (e) {
+      console.error('Error getting user ID:', e);
+    }
+    return 'onboardingData';
+  };
+
   const [onboardingData, setOnboardingData] = useState({
-    profile: { displayName: user?.name || '', currency: 'USD' },
+    profile: { 
+      displayName: currentUser.name || '', 
+      currency: currentUser.currency || 'USD' 
+    },
     income: { incomeSources: [{ name: '', amount: 0, frequency: 'monthly' }] },
     budget: { monthlyBudget: 0, budgetPeriod: 'monthly', savingsGoal: 0 },
   });
 
-  // Redirect if not authenticated
   useEffect(() => {
     if (!isAuthenticated) {
       navigate('/login');
     }
   }, [isAuthenticated, navigate]);
 
-  // ✅ Profile Form - Initialize with default values
+  // ✅ Profile Form - Initialize with current user data
   const profileForm = useForm({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      displayName: user?.name || '',
-      currency: 'USD',
+      displayName: currentUser.name || '',
+      currency: currentUser.currency || 'USD',
     },
     mode: 'onChange',
   });
 
-  // ✅ Income Form - Initialize with default values
+  // ✅ Income Form
   const incomeForm = useForm({
     resolver: zodResolver(incomeSchema),
     defaultValues: {
@@ -148,7 +161,7 @@ const OnboardingPage = () => {
     mode: 'onChange',
   });
 
-  // ✅ Budget Form - Initialize with default values
+  // ✅ Budget Form
   const budgetForm = useForm({
     resolver: zodResolver(budgetSchema),
     defaultValues: {
@@ -159,70 +172,60 @@ const OnboardingPage = () => {
     mode: 'onChange',
   });
 
-  // ✅ Load existing onboarding data if it exists and update forms
+  // ✅ Load existing data ONLY ONCE on mount
   useEffect(() => {
-    const existingData = localStorage.getItem('onboardingData');
+    const storageKey = getOnboardingStorageKey();
+    const existingData = localStorage.getItem(storageKey);
     if (existingData) {
       const data = JSON.parse(existingData);
       setIsEditing(true);
       
-      // Prepare profile data
+      // Profile data - use current user's name
       const profileData = {
-        displayName: data.profile?.displayName || user?.name || '',
-        currency: data.profile?.currency || 'USD',
+        displayName: currentUser.name || data.profile?.displayName || '',
+        currency: data.profile?.currency || currentUser.currency || 'USD',
       };
       
-      // Prepare income data - ensure amounts are numbers
+      // Income data
       const incomeData = data.income || { 
         incomeSources: [{ name: '', amount: 0, frequency: 'monthly' }] 
       };
       
-      // Prepare budget data - ensure amounts are numbers
+      // Budget data
       const budgetData = data.budget || { 
         monthlyBudget: 0, 
         budgetPeriod: 'monthly', 
         savingsGoal: 0 
       };
       
-      // Update state
       setOnboardingData({
         profile: profileData,
         income: incomeData,
         budget: budgetData,
       });
       
-      // ✅ RESET FORMS WITH LOADED DATA
+      // ✅ Reset forms with loaded data
       profileForm.reset(profileData);
       incomeForm.reset(incomeData);
       budgetForm.reset(budgetData);
     } else {
-      // Reset to defaults if no existing data
+      // No existing data - use current user's name
       const defaultProfile = {
-        displayName: user?.name || '',
-        currency: 'USD',
-      };
-      const defaultIncome = {
-        incomeSources: [{ name: '', amount: 0, frequency: 'monthly' }],
-      };
-      const defaultBudget = {
-        monthlyBudget: 0,
-        budgetPeriod: 'monthly',
-        savingsGoal: 0,
+        displayName: currentUser.name || '',
+        currency: currentUser.currency || 'USD',
       };
       
       setOnboardingData({
         profile: defaultProfile,
-        income: defaultIncome,
-        budget: defaultBudget,
+        income: { incomeSources: [{ name: '', amount: 0, frequency: 'monthly' }] },
+        budget: { monthlyBudget: 0, budgetPeriod: 'monthly', savingsGoal: 0 },
       });
       
       profileForm.reset(defaultProfile);
-      incomeForm.reset(defaultIncome);
-      budgetForm.reset(defaultBudget);
     }
-  }, [user, profileForm, incomeForm, budgetForm]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Handle Step Navigation
   const handleNext = async () => {
     let isValid = false;
 
@@ -265,17 +268,16 @@ const OnboardingPage = () => {
     setCurrentStep(prev => prev + 1);
   };
 
-  // ✅ Save onboarding data to localStorage - WITH NUMBER PARSING
+  // ✅ COMPLETE FIXED: Saves to BOTH localStorage AND backend
   const handleComplete = async () => {
     setIsLoading(true);
     
     try {
-      // Get the latest form data
       const profileData = profileForm.getValues();
       const incomeData = incomeForm.getValues();
       const budgetData = budgetForm.getValues();
       
-      // ✅ Process income data - ensure amounts are numbers
+      // Process income data
       const processedIncomeData = {
         incomeSources: incomeData.incomeSources.map(source => ({
           name: source.name,
@@ -284,14 +286,14 @@ const OnboardingPage = () => {
         })),
       };
       
-      // ✅ Process budget data - ensure amounts are numbers
+      // Process budget data
       const processedBudgetData = {
         monthlyBudget: Number(budgetData.monthlyBudget) || 0,
         budgetPeriod: budgetData.budgetPeriod,
         savingsGoal: Number(budgetData.savingsGoal) || 0,
       };
       
-      // Combine all onboarding data
+      // Save onboarding data to localStorage
       const onboardingCompleteData = {
         profile: {
           displayName: profileData.displayName,
@@ -303,29 +305,44 @@ const OnboardingPage = () => {
         completedAt: new Date().toISOString(),
       };
       
-      // 💾 SAVE TO LOCALSTORAGE
-      localStorage.setItem('onboardingData', JSON.stringify(onboardingCompleteData));
+      const storageKey = getOnboardingStorageKey();
+      localStorage.setItem(storageKey, JSON.stringify(onboardingCompleteData));
       
-      // ✅ IMPORTANT: Update user in localStorage with onboardingCompleted = true
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
-      userData.currency = profileData.currency;
-      userData.displayName = profileData.displayName;
-      userData.onboardingCompleted = true;
-      localStorage.setItem('user', JSON.stringify(userData));
+      // ✅ STEP 1: Update user in BACKEND with the currency
+      console.log('📤 Saving to backend:', {
+        name: profileData.displayName,
+        currency: profileData.currency,
+      });
       
-      console.log('✅ Onboarding Data Saved:', onboardingCompleteData);
-      console.log('✅ User Data Updated:', userData);
+      const result = await dispatch(updateProfile({
+        name: profileData.displayName,
+        currency: profileData.currency,
+        timezone: 'Africa/Lagos'
+      })).unwrap();
       
-      // Navigate to dashboard
+      console.log('✅ Backend saved currency:', result.user.currency);
+      
+      // ✅ STEP 2: Update localStorage with backend response
+      localStorage.setItem('user', JSON.stringify(result.user));
+      
+      // ✅ STEP 3: Update Redux
+      dispatch(setUser({
+        user: result.user,
+        token: localStorage.getItem('accessToken')
+      }));
+      
+      console.log('✅ Onboarding complete! Currency saved to backend.');
+      
+      // ✅ Navigate to dashboard
       navigate('/dashboard');
     } catch (error) {
       console.error('❌ Onboarding failed:', error);
+      alert('Failed to complete onboarding. Please try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Income Source Management
   const addIncomeSource = () => {
     const currentSources = incomeForm.getValues().incomeSources;
     incomeForm.setValue('incomeSources', [
@@ -343,7 +360,6 @@ const OnboardingPage = () => {
     }
   };
 
-  // Render Step Content
   const renderStepContent = () => {
     switch (currentStep) {
       case 0:
@@ -500,7 +516,6 @@ const OnboardingPage = () => {
                 helperText="What's your target monthly spending?"
               />
 
-              {/* ✅ BUDGET VS INCOME WARNING */}
               {(() => {
                 const monthlyBudget = budgetForm.watch('monthlyBudget') || 0;
                 const totalIncome = onboardingData.income?.incomeSources?.reduce(

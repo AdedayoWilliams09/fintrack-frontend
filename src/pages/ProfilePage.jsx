@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/ProfilePage.jsx
-// COMPLETE FIXED VERSION - Accurate timezones with Lagos
+// COMPLETE FIXED - Currency persistence, user-specific avatar, and proper updates
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -19,12 +19,18 @@ import {
   FiGlobe,
   FiInfo
 } from 'react-icons/fi';
+import { toast } from 'react-toastify';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Button from '../components/common/Button';
 import FormInput from '../components/common/FormInput';
 import FormSelect from '../components/common/FormSelect';
-import { useAuth } from '../hooks/useAuth';
-import { updateProfile, selectIsDemoMode } from '../store/authSlice';
+import { 
+  selectUser, 
+  updateProfile, 
+  clearError, 
+  setUser,
+  updateUserCurrency // ✅ Added this import
+} from '../store/authSlice';
 
 const profileSchema = z.object({
   name: z.string()
@@ -51,9 +57,7 @@ const currencyOptions = [
   { value: 'INR', label: 'INR (₹)' },
 ];
 
-// ✅ ACCURATE TIMEZONES WITH LAGOS
 const timezoneOptions = [
-  // Africa
   { value: 'Africa/Lagos', label: 'Africa/Lagos (UTC+01:00) - Nigeria' },
   { value: 'Africa/Cairo', label: 'Africa/Cairo (UTC+02:00) - Egypt' },
   { value: 'Africa/Johannesburg', label: 'Africa/Johannesburg (UTC+02:00) - South Africa' },
@@ -61,8 +65,6 @@ const timezoneOptions = [
   { value: 'Africa/Casablanca', label: 'Africa/Casablanca (UTC+01:00) - Morocco' },
   { value: 'Africa/Accra', label: 'Africa/Accra (UTC+00:00) - Ghana' },
   { value: 'Africa/Douala', label: 'Africa/Douala (UTC+01:00) - Cameroon' },
-  
-  // North America
   { value: 'America/New_York', label: 'America/New_York (UTC-05:00) - Eastern Time' },
   { value: 'America/Chicago', label: 'America/Chicago (UTC-06:00) - Central Time' },
   { value: 'America/Denver', label: 'America/Denver (UTC-07:00) - Mountain Time' },
@@ -70,8 +72,6 @@ const timezoneOptions = [
   { value: 'America/Toronto', label: 'America/Toronto (UTC-05:00) - Canada' },
   { value: 'America/Mexico_City', label: 'America/Mexico_City (UTC-06:00) - Mexico' },
   { value: 'America/Vancouver', label: 'America/Vancouver (UTC-08:00) - Canada' },
-  
-  // Europe
   { value: 'Europe/London', label: 'Europe/London (UTC+00:00) - United Kingdom' },
   { value: 'Europe/Paris', label: 'Europe/Paris (UTC+01:00) - France' },
   { value: 'Europe/Berlin', label: 'Europe/Berlin (UTC+01:00) - Germany' },
@@ -81,8 +81,6 @@ const timezoneOptions = [
   { value: 'Europe/Moscow', label: 'Europe/Moscow (UTC+03:00) - Russia' },
   { value: 'Europe/Istanbul', label: 'Europe/Istanbul (UTC+03:00) - Turkey' },
   { value: 'Europe/Dublin', label: 'Europe/Dublin (UTC+00:00) - Ireland' },
-  
-  // Asia
   { value: 'Asia/Dubai', label: 'Asia/Dubai (UTC+04:00) - UAE' },
   { value: 'Asia/Kolkata', label: 'Asia/Kolkata (UTC+05:30) - India' },
   { value: 'Asia/Singapore', label: 'Asia/Singapore (UTC+08:00) - Singapore' },
@@ -95,23 +93,17 @@ const timezoneOptions = [
   { value: 'Asia/Manila', label: 'Asia/Manila (UTC+08:00) - Philippines' },
   { value: 'Asia/Seoul', label: 'Asia/Seoul (UTC+09:00) - South Korea' },
   { value: 'Asia/Taipei', label: 'Asia/Taipei (UTC+08:00) - Taiwan' },
-  
-  // Australia & Pacific
-  { value: 'Australia/Sydney', label: 'Australia/Sydney (UTC+10:00) - Australia (AEDT)' },
+  { value: 'Australia/Sydney', label: 'Australia/Sydney (UTC+10:00) - Australia' },
   { value: 'Australia/Melbourne', label: 'Australia/Melbourne (UTC+10:00) - Australia' },
   { value: 'Australia/Brisbane', label: 'Australia/Brisbane (UTC+10:00) - Australia' },
   { value: 'Australia/Perth', label: 'Australia/Perth (UTC+08:00) - Australia' },
   { value: 'Pacific/Auckland', label: 'Pacific/Auckland (UTC+12:00) - New Zealand' },
   { value: 'Pacific/Fiji', label: 'Pacific/Fiji (UTC+12:00) - Fiji' },
-  
-  // South America
   { value: 'America/Sao_Paulo', label: 'America/Sao_Paulo (UTC-03:00) - Brazil' },
   { value: 'America/Buenos_Aires', label: 'America/Buenos_Aires (UTC-03:00) - Argentina' },
   { value: 'America/Bogota', label: 'America/Bogota (UTC-05:00) - Colombia' },
   { value: 'America/Santiago', label: 'America/Santiago (UTC-04:00) - Chile' },
   { value: 'America/Lima', label: 'America/Lima (UTC-05:00) - Peru' },
-  
-  // UTC Offsets (fallback)
   { value: 'UTC-12:00', label: 'UTC-12:00' },
   { value: 'UTC-11:00', label: 'UTC-11:00' },
   { value: 'UTC-10:00', label: 'UTC-10:00' },
@@ -149,14 +141,13 @@ const timezoneOptions = [
   { value: 'UTC+14:00', label: 'UTC+14:00' },
 ];
 
-/**
- * 🏠 Profile Page
- */
 const ProfilePage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { user, isLoading, error, isAuthenticated } = useAuth();
-  const isDemoMode = useSelector(selectIsDemoMode);
+  
+  const user = useSelector(selectUser);
+  const { error } = useSelector((state) => state.auth);
+  
   const fileInputRef = useRef(null);
   
   const [avatar, setAvatar] = useState(null);
@@ -165,15 +156,22 @@ const ProfilePage = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [updateError, setUpdateError] = useState('');
   const [isAvatarChanged, setIsAvatarChanged] = useState(false);
-
-  // Get currency from onboarding
   const [defaultCurrency, setDefaultCurrency] = useState('USD');
 
-  // Load avatar from localStorage on mount
+  // ✅ Get user-specific avatar key
+  const getAvatarStorageKey = () => {
+    const userId = user?.id || user?._id || 'anonymous';
+    return `userAvatar_${userId}`;
+  };
+
+  // ✅ Load user-specific avatar
   useEffect(() => {
-    const savedAvatar = localStorage.getItem('userAvatar');
-    if (savedAvatar) {
-      setAvatarPreview(savedAvatar);
+    if (user) {
+      const avatarKey = getAvatarStorageKey();
+      const savedAvatar = localStorage.getItem(avatarKey);
+      if (savedAvatar) {
+        setAvatarPreview(savedAvatar);
+      }
     }
     
     const onboarding = localStorage.getItem('onboardingData');
@@ -185,7 +183,7 @@ const ProfilePage = () => {
         setDefaultCurrency('USD');
       }
     }
-  }, []);
+  }, [user]);
 
   const {
     register,
@@ -194,15 +192,14 @@ const ProfilePage = () => {
     formState: { errors, touchedFields, isDirty },
   } = useForm({
     resolver: zodResolver(profileSchema),
-    defaultValues: {
+    values: {
       name: user?.name || '',
       email: user?.email || '',
       currency: user?.currency || defaultCurrency || 'USD',
-      timezone: user?.timezone || 'Africa/Lagos', // 👈 Default to Lagos
+      timezone: user?.timezone || 'Africa/Lagos',
     },
   });
 
-  // Reset form when user data changes
   useEffect(() => {
     if (user) {
       reset({
@@ -214,20 +211,33 @@ const ProfilePage = () => {
     }
   }, [user, defaultCurrency, reset]);
 
+  useEffect(() => {
+    if (error) {
+      setUpdateError(error);
+      dispatch(clearError());
+    }
+  }, [error, dispatch]);
+
   const handleAvatarClick = () => {
     fileInputRef.current?.click();
   };
 
+  // ✅ Save avatar with user-specific key
   const handleAvatarChange = (e) => {
     const file = e.target.files[0];
-    if (file) {
+    if (file && user) {
       setAvatar(file);
       setIsAvatarChanged(true);
       const reader = new FileReader();
       reader.onloadend = () => {
         const imageData = reader.result;
         setAvatarPreview(imageData);
-        localStorage.setItem('userAvatar', imageData);
+        
+        // ✅ Save with user-specific key
+        const avatarKey = getAvatarStorageKey();
+        localStorage.setItem(avatarKey, imageData);
+        
+        // Also update user object with avatar
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
         userData.avatar = imageData;
         localStorage.setItem('user', JSON.stringify(userData));
@@ -236,66 +246,85 @@ const ProfilePage = () => {
     }
   };
 
+  // ✅ Remove user-specific avatar
   const handleRemoveAvatar = () => {
     setAvatar(null);
     setAvatarPreview(null);
     setIsAvatarChanged(true);
-    localStorage.removeItem('userAvatar');
+    
+    // ✅ Remove user-specific avatar
+    const avatarKey = getAvatarStorageKey();
+    localStorage.removeItem(avatarKey);
+    
+    // Remove from user object
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     delete userData.avatar;
     localStorage.setItem('user', JSON.stringify(userData));
+    
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
 
+  // ✅ FIXED: onSubmit now properly updates currency and preserves it
   const onSubmit = async (data) => {
     setIsUpdating(true);
     setSuccessMessage('');
     setUpdateError('');
 
     try {
-      const updatedUser = {
-        ...user,
+      const result = await dispatch(updateProfile({
         name: data.name,
-        email: data.email,
         currency: data.currency,
         timezone: data.timezone,
-      };
-      
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-      
-      const onboardingData = localStorage.getItem('onboardingData');
-      if (onboardingData) {
-        try {
-          const data = JSON.parse(onboardingData);
-          data.profile.currency = data.currency;
-          data.profile.displayName = data.name;
-          localStorage.setItem('onboardingData', JSON.stringify(data));
-        } catch (e) {
-          // ignore
+      })).unwrap();
+
+      if (result.user) {
+        toast.success('Profile updated successfully!');
+        setSuccessMessage('Profile updated successfully!');
+        setIsAvatarChanged(false);
+
+        // ✅ CRITICAL: Use updateUserCurrency to immediately update currency in Redux
+        dispatch(updateUserCurrency({ currency: data.currency }));
+
+        // Update localStorage
+        localStorage.setItem('user', JSON.stringify(result.user));
+        
+        // Update onboarding data currency
+        const userId = result.user.id || result.user._id;
+        if (userId) {
+          const storageKey = `onboardingData_${userId}`;
+          const onboardingData = localStorage.getItem(storageKey);
+          if (onboardingData) {
+            try {
+              const parsed = JSON.parse(onboardingData);
+              if (parsed.profile) {
+                parsed.profile.currency = data.currency;
+                localStorage.setItem(storageKey, JSON.stringify(parsed));
+              }
+            } catch (e) {
+              console.error('Error updating onboarding currency:', e);
+            }
+          }
         }
+
+        // Update Redux state
+        dispatch(setUser({
+          user: result.user,
+          token: localStorage.getItem('accessToken')
+        }));
+
+        reset({
+          name: data.name,
+          email: data.email,
+          currency: data.currency,
+          timezone: data.timezone,
+        });
       }
-      
-      dispatch(updateProfile({
-        name: data.name,
-        email: data.email,
-        currency: data.currency,
-        timezone: data.timezone,
-      }));
-      
-      setSuccessMessage('Profile updated successfully!');
-      setIsAvatarChanged(false);
-      
-      reset({
-        name: data.name,
-        email: data.email,
-        currency: data.currency,
-        timezone: data.timezone,
-      });
-      
     } catch (err) {
-      setUpdateError(err || 'Failed to update profile');
+      const errorMsg = err || 'Failed to update profile';
+      setUpdateError(errorMsg);
+      toast.error(errorMsg);
     } finally {
       setIsUpdating(false);
     }
@@ -320,12 +349,15 @@ const ProfilePage = () => {
     });
   };
 
-  if (!isAuthenticated) {
+  if (!user) {
     return (
       <DashboardLayout>
         <div className="max-w-3xl mx-auto">
-          <div className="text-center py-12">
-            <p className="text-gray-500 dark:text-gray-400">Please log in to view your profile.</p>
+          <div className="flex items-center justify-center min-h-[400px]">
+            <div className="text-center">
+              <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+              <p className="text-gray-500 dark:text-gray-400">Loading profile...</p>
+            </div>
           </div>
         </div>
       </DashboardLayout>
@@ -445,10 +477,10 @@ const ProfilePage = () => {
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
               <FormInput
-                label="Full Name"
+                label="Display Name"
                 name="name"
                 type="text"
-                placeholder="Enter your full name"
+                placeholder="Enter your display name"
                 register={register}
                 error={errors.name?.message}
                 touched={touchedFields.name}
@@ -456,18 +488,19 @@ const ProfilePage = () => {
                 icon={<FiUser className="w-5 h-5" />}
               />
 
-              <FormInput
-                label="Email Address"
-                name="email"
-                type="email"
-                placeholder="Enter your email"
-                register={register}
-                error={errors.email?.message}
-                touched={touchedFields.email}
-                required
-                icon={<FiMail className="w-5 h-5" />}
-                disabled={!isDemoMode}
-              />
+              {/* Email (Read-only) */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Email Address
+                </label>
+                <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-600">
+                  <FiMail className="w-5 h-5 text-gray-400" />
+                  <span className="text-gray-600 dark:text-gray-400">
+                    {user?.email || 'No email'}
+                  </span>
+                  <span className="ml-auto text-xs text-gray-400">(Cannot be changed)</span>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormSelect

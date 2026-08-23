@@ -1,12 +1,12 @@
 // FILE: frontend/src/components/budget/BudgetForm.jsx
-// FIXED VERSION - Better duplicate detection
+// COMPLETE FIXED - Shows currency symbol
 
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiX, FiSave } from 'react-icons/fi';
+import { FiX, FiSave, FiDollarSign } from 'react-icons/fi';
 import Button from '../common/Button';
 import FormInput from '../common/FormInput';
 import FormSelect from '../common/FormSelect';
@@ -41,10 +41,10 @@ const BudgetForm = ({
   isSubmitting = false, 
   defaultBudget = 0,
   existingCategories = [],
+  currencySymbol = '$', // ✅ Added this prop
 }) => {
   const isEditing = !!initialData;
 
-  // ✅ Show all categories, but validate duplicates on submit
   const allCategoryOptions = categoryOptions;
 
   const {
@@ -57,11 +57,9 @@ const BudgetForm = ({
       category: z.string()
         .min(1, 'Please select a category')
         .refine((value) => {
-          // If editing, allow the current category
           if (isEditing && initialData?.category === value) {
             return true;
           }
-          // Check if category already exists
           if (existingCategories.includes(value)) {
             return false;
           }
@@ -79,7 +77,6 @@ const BudgetForm = ({
     },
   });
 
-  // Reset form when initialData changes or modal opens
   useEffect(() => {
     if (isOpen) {
       reset({
@@ -149,19 +146,34 @@ const BudgetForm = ({
                   </div>
                 )}
 
-                <FormInput
-                  label="Budget Amount"
-                  name="amount"
-                  type="number"
-                  placeholder="0.00"
-                  step="0.01"
-                  min="0"
-                  register={register}
-                  error={errors.amount?.message}
-                  touched={touchedFields.amount}
-                  required
-                  helperText="Set your spending limit"
-                />
+                {/* ✅ FIXED: Show currency symbol in amount input */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Budget Amount <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">
+                      {currencySymbol}
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      {...register('amount')}
+                      className={`w-full pl-8 pr-4 py-2.5 bg-gray-50 dark:bg-gray-900 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:text-white transition-colors min-h-[44px]
+                        ${errors.amount ? 'border-red-500 dark:border-red-500' : 'border-gray-200 dark:border-gray-600'}`}
+                    />
+                  </div>
+                  {errors.amount && (
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                      {errors.amount.message}
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Set your spending limit in {currencySymbol}
+                  </p>
+                </div>
 
                 <FormSelect
                   label="Period"

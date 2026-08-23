@@ -1,77 +1,62 @@
 // FILE: frontend/src/store/budgetSlice.js
-// COMPLETE FIXED VERSION - Loads from localStorage on refresh
+// FIXED - Stores data per user
 
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
-// ✅ Load budgets from localStorage on initial state
+// ✅ Get current user ID
+const getUserId = () => {
+  try {
+    const user = localStorage.getItem('user');
+    if (user) {
+      const parsed = JSON.parse(user);
+      return parsed.id || parsed._id || 'anonymous';
+    }
+  } catch (e) {
+    console.error('Error getting user ID:', e);
+  }
+  return 'anonymous';
+};
+
+// ✅ Get user-specific storage key
+const getStorageKey = (key) => {
+  const userId = getUserId();
+  return `${key}_${userId}`;
+};
+
+// ✅ Load budgets for current user
 const loadInitialBudgets = () => {
-  const stored = localStorage.getItem('budgets');
+  const storageKey = getStorageKey('budgets');
+  const stored = localStorage.getItem(storageKey);
   if (stored) {
     try {
-      const data = JSON.parse(stored);
-      return data;
+      return JSON.parse(stored);
     } catch (e) {
-      console.error('Failed to parse budgets:', e);
       return [];
     }
   }
   return [];
 };
 
-// Demo budget data (only used if no data exists)
-const demoBudgets = [
-  {
-    id: 1,
-    category: 'food',
-    amount: 600,
-    spent: 450,
-    period: 'monthly',
-  },
-  {
-    id: 2,
-    category: 'transportation',
-    amount: 300,
-    spent: 180,
-    period: 'monthly',
-  },
-  {
-    id: 3,
-    category: 'entertainment',
-    amount: 150,
-    spent: 95,
-    period: 'monthly',
-  },
-  {
-    id: 4,
-    category: 'shopping',
-    amount: 400,
-    spent: 320,
-    period: 'monthly',
-  },
-];
-
-// Check if we're in demo mode
-const isDemoMode = () => {
-  return import.meta.env.VITE_DEMO_MODE === 'true' || true;
-};
-
-// Helper functions for localStorage
 const getLocalBudgets = () => {
-  const stored = localStorage.getItem('budgets');
+  const storageKey = getStorageKey('budgets');
+  const stored = localStorage.getItem(storageKey);
   if (stored) {
     try {
       return JSON.parse(stored);
     } catch (e) {
-      localStorage.setItem('budgets', JSON.stringify(demoBudgets));
-      return demoBudgets;
+      return [];
     }
   }
-  localStorage.setItem('budgets', JSON.stringify(demoBudgets));
-  return demoBudgets;
+  return [];
 };
 
 const saveLocalBudgets = (budgets) => {
-  localStorage.setItem('budgets', JSON.stringify(budgets));
+  const storageKey = getStorageKey('budgets');
+  localStorage.setItem(storageKey, JSON.stringify(budgets));
+};
+
+const isDemoMode = () => {
+  return import.meta.env.VITE_DEMO_MODE === 'true' || true;
 };
 
 // Async thunks
@@ -172,9 +157,10 @@ const budgetSlice = createSlice({
     clearSelectedBudget: (state) => {
       state.selectedBudget = null;
     },
-    // ✅ Reset budgets from localStorage
-    resetBudgets: (state) => {
-      state.items = loadInitialBudgets();
+    // ✅ Clear budgets for current user (on logout)
+    clearBudgets: (state) => {
+      state.items = [];
+      state.selectedBudget = null;
     },
   },
   extraReducers: (builder) => {
@@ -185,12 +171,7 @@ const budgetSlice = createSlice({
       })
       .addCase(fetchBudgets.fulfilled, (state, action) => {
         state.isLoading = false;
-        if (action.payload.budgets && action.payload.budgets.length > 0) {
-          state.items = action.payload.budgets;
-        } else if (state.items.length === 0) {
-          const demo = getLocalBudgets();
-          state.items = demo;
-        }
+        state.items = action.payload.budgets;
       })
       .addCase(fetchBudgets.rejected, (state, action) => {
         state.isLoading = false;
@@ -211,7 +192,7 @@ const budgetSlice = createSlice({
   },
 });
 
-export const { setSelectedBudget, clearSelectedBudget, resetBudgets } = budgetSlice.actions;
+export const { setSelectedBudget, clearSelectedBudget, clearBudgets } = budgetSlice.actions;
 
 export const selectBudgets = (state) => state.budgets.items;
 export const selectIsLoading = (state) => state.budgets.isLoading;

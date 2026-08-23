@@ -1,5 +1,5 @@
 // FILE: frontend/src/components/dashboard/StatCard.jsx
-// COMPLETE FIXED VERSION - Proper currency formatting
+// COMPLETE FIX - No ellipses, icons properly inside box
 
 import { motion } from "framer-motion";
 
@@ -27,7 +27,6 @@ const StatCard = ({
     if (isPercentage) {
       return `${amount}%`;
     }
-    // Proper number formatting with commas and 2 decimal places
     const formattedNumber = Number(amount).toLocaleString('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -42,33 +41,50 @@ const StatCard = ({
       transition={{ duration: 0.4, delay }}
       whileHover={{ y: -4 }}
       onClick={onClick}
-      className={`bg-white dark:bg-gray-800 rounded-lg p-3 md:p-4 shadow hover:shadow-lg transition-all duration-300 border border-gray-100 dark:border-gray-700 cursor-pointer`}
+      className="bg-white dark:bg-gray-800 rounded-lg p-3 md:p-4 shadow hover:shadow-lg transition-all duration-300 border border-gray-100 dark:border-gray-700 cursor-pointer"
     >
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">
+      {/* ✅ FIXED: Simple flex layout - no overflow, no truncation */}
+      <div className="flex flex-col gap-1 md:gap-2">
+        {/* ✅ Row 1: Title and Icon - properly aligned */}
+        <div className="flex items-center justify-between w-full">
+          <span className="text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">
             {title}
-          </p>
-          <p className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white mt-0.5 md:mt-1">
+          </span>
+          <div className={`p-2 md:p-2.5 rounded-lg ${colorClasses[color]} flex-shrink-0`}>
+            {icon}
+          </div>
+        </div>
+
+        {/* ✅ Row 2: Amount - FULL value, NO ellipsis */}
+        <div className="flex items-end justify-between w-full">
+          <span className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold text-gray-900 dark:text-white">
             {formattedAmount()}
-          </p>
+          </span>
+          
+          {/* Trend indicator - aligned right */}
+          {trend !== undefined && trend !== null && trend !== 0 && (
+            <div className="flex flex-col items-end flex-shrink-0 ml-2">
+              <span
+                className={`text-xs font-medium ${
+                  trend > 0 ? "text-green-500" : "text-red-500"
+                }`}
+              >
+                {trend > 0 ? "↑" : "↓"} {Math.abs(trend)}%
+              </span>
+              {trendLabel && (
+                <span className="text-[10px] text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                  {trendLabel}
+                </span>
+              )}
+            </div>
+          )}
         </div>
-        <div className={`p-2 md:p-3 rounded-lg ${colorClasses[color]}`}>
-          {icon}
-        </div>
+
+        {/* ✅ Spacer to maintain height when no trend */}
+        {(!trend || trend === 0) && (
+          <div className="h-6 md:h-7"></div>
+        )}
       </div>
-      {trend !== undefined && trend !== null && (
-        <div className="mt-2 md:mt-3 flex items-center space-x-1">
-          <span
-            className={`text-xs md:text-sm font-medium ${trend > 0 ? "text-green-500" : "text-red-500"}`}
-          >
-            {trend > 0 ? "↑" : "↓"} {Math.abs(trend)}%
-          </span>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            {trendLabel || "vs last month"}
-          </span>
-        </div>
-      )}
     </motion.div>
   );
 };

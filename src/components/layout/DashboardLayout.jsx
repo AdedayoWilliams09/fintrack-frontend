@@ -1,5 +1,5 @@
 // FILE: frontend/src/components/layout/DashboardLayout.jsx
-// COMPLETE FIXED VERSION
+// COMPLETE FIXED - Clears Redux state on logout
 
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -19,10 +19,14 @@ import {
   FiBell,
   FiUser
 } from 'react-icons/fi';
-import { useAuth } from '../../hooks/useAuth';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTheme } from '../../hooks/useTheme';
-import { useSelector } from 'react-redux';
 import { selectUnreadCount } from '../../store/notificationsSlice';
+import { logout, selectUser, selectIsAuthenticated, resetAuthState } from '../../store/authSlice';
+// ✅ Import clear actions for data slices
+import { clearTransactions } from '../../store/transactionSlice';
+import { clearBudgets } from '../../store/budgetSlice';
+import { clearSavings } from '../../store/savingsSlice';
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: FiHome },
@@ -40,13 +44,13 @@ const DashboardLayout = ({ children }) => {
   const [avatar, setAvatar] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const dispatch = useDispatch();
   const { theme, toggleTheme } = useTheme();
   
-  // ✅ Get unread count from Redux
+  const user = useSelector(selectUser);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const unreadCount = useSelector(selectUnreadCount) || 0;
 
-  // ✅ Load avatar from localStorage
   useEffect(() => {
     const savedAvatar = localStorage.getItem('userAvatar');
     if (savedAvatar) {
@@ -54,7 +58,6 @@ const DashboardLayout = ({ children }) => {
     }
   }, []);
 
-  // ✅ Listen for avatar changes (when profile page updates)
   useEffect(() => {
     const handleStorageChange = () => {
       const savedAvatar = localStorage.getItem('userAvatar');
@@ -68,6 +71,13 @@ const DashboardLayout = ({ children }) => {
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
+
+  useEffect(() => {
+    const savedAvatar = localStorage.getItem('userAvatar');
+    if (savedAvatar) {
+      setAvatar(savedAvatar);
+    }
+  }, [user]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -85,9 +95,31 @@ const DashboardLayout = ({ children }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // ✅ FIXED: Logout - Clears session AND Redux state for all data slices
   const handleLogout = async () => {
-    await logout();
-    navigate('/login');
+    try {
+      // ✅ Clear ONLY session data (tokens and user)
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
+       localStorage.removeItem("rememberMe");
+      
+      // ✅ Reset Redux auth state
+      dispatch(resetAuthState());
+      
+      // ✅ Clear Redux state for all data slices
+      dispatch(clearTransactions());
+      dispatch(clearBudgets());
+      dispatch(clearSavings());
+      
+      // ✅ Navigate to login
+      window.location.href = '/login';
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Emergency cleanup
+      localStorage.clear();
+      window.location.href = '/login';
+    }
   };
 
   const toggleSidebar = () => {
@@ -104,7 +136,6 @@ const DashboardLayout = ({ children }) => {
 
   const isSidebarVisible = isDesktop ? true : isSidebarOpen;
 
-  // ✅ Get initials for fallback
   const getInitials = () => {
     if (!user?.name) return 'U';
     return user.name
@@ -117,7 +148,6 @@ const DashboardLayout = ({ children }) => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
-      {/* Mobile Sidebar Overlay */}
       <AnimatePresence>
         {!isDesktop && isSidebarOpen && (
           <motion.div
@@ -130,7 +160,6 @@ const DashboardLayout = ({ children }) => {
         )}
       </AnimatePresence>
 
-      {/* Sidebar */}
       <motion.aside
         initial={false}
         animate={{ 
@@ -142,7 +171,6 @@ const DashboardLayout = ({ children }) => {
           transform: isDesktop ? 'translateX(0)' : undefined
         }}
       >
-        {/* Logo */}
         <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 dark:border-gray-700">
           <Link to="/" className="flex items-center space-x-2">
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
@@ -160,10 +188,8 @@ const DashboardLayout = ({ children }) => {
           </button>
         </div>
 
-        {/* User Info - WITH AVATAR */}
         <div className="px-4 py-6 border-b border-gray-200 dark:border-gray-700">
           <Link to="/profile" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
-            {/* 👈 Avatar with fallback */}
             <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-lg flex-shrink-0 overflow-hidden bg-gradient-to-br from-blue-500 to-purple-500">
               {avatar ? (
                 <img 
@@ -186,7 +212,6 @@ const DashboardLayout = ({ children }) => {
           </Link>
         </div>
 
-        {/* Navigation */}
         <nav className="px-3 py-4 space-y-1 pb-32">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -210,7 +235,6 @@ const DashboardLayout = ({ children }) => {
           })}
         </nav>
 
-        {/* Bottom Actions */}
         <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
           <div className="flex items-center justify-between">
             <button
@@ -231,7 +255,6 @@ const DashboardLayout = ({ children }) => {
         </div>
       </motion.aside>
 
-      {/* Main Content */}
       <div 
         className="flex-1 min-w-0 flex flex-col"
         style={{
@@ -239,7 +262,6 @@ const DashboardLayout = ({ children }) => {
           width: isDesktop ? 'calc(100% - 288px)' : '100%',
         }}
       >
-        {/* Header - WITH NOTIFICATION BELL */}
         <header className="sticky top-0 z-30 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
           <div className="flex items-center justify-between px-3 md:px-4 py-2 md:py-3">
             <div className="flex items-center space-x-3">
@@ -254,7 +276,6 @@ const DashboardLayout = ({ children }) => {
               </h1>
             </div>
             <div className="flex items-center space-x-2">
-              {/* 👈 Notification Bell with Unread Count */}
               <Link to="/notifications" className="relative">
                 <button
                   className="p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
@@ -277,7 +298,6 @@ const DashboardLayout = ({ children }) => {
                 {theme === 'dark' ? <FiSun className="w-5 h-5" /> : <FiMoon className="w-5 h-5" />}
               </button>
               
-              {/* 👈 Avatar in header with fallback */}
               <Link to="/profile">
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 overflow-hidden bg-gradient-to-br from-blue-500 to-purple-500 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all">
                   {avatar ? (
@@ -295,7 +315,6 @@ const DashboardLayout = ({ children }) => {
           </div>
         </header>
 
-        {/* Page Content */}
         <main className="flex-1 p-3 md:p-4 lg:p-5 overflow-x-hidden">
           {children}
         </main>

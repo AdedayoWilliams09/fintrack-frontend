@@ -1,11 +1,32 @@
 // FILE: frontend/src/store/transactionSlice.js
-// COMPLETE FIXED VERSION - Loads from localStorage on refresh
+// FIXED - Stores data per user
 
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
-// ✅ Load transactions from localStorage on initial state
+// ✅ Get current user ID
+const getUserId = () => {
+  try {
+    const user = localStorage.getItem('user');
+    if (user) {
+      const parsed = JSON.parse(user);
+      return parsed.id || parsed._id || 'anonymous';
+    }
+  } catch (e) {
+    console.error('Error getting user ID:', e);
+  }
+  return 'anonymous';
+};
+
+// ✅ Get user-specific storage key
+const getStorageKey = (key) => {
+  const userId = getUserId();
+  return `${key}_${userId}`;
+};
+
+// ✅ Load transactions for current user
 const loadInitialTransactions = () => {
-  const stored = localStorage.getItem('transactions');
+  const storageKey = getStorageKey('transactions');
+  const stored = localStorage.getItem(storageKey);
   if (stored) {
     try {
       return JSON.parse(stored);
@@ -16,9 +37,9 @@ const loadInitialTransactions = () => {
   return [];
 };
 
-// Helper functions for localStorage
 const getLocalTransactions = () => {
-  const stored = localStorage.getItem('transactions');
+  const storageKey = getStorageKey('transactions');
+  const stored = localStorage.getItem(storageKey);
   if (stored) {
     try {
       return JSON.parse(stored);
@@ -30,10 +51,10 @@ const getLocalTransactions = () => {
 };
 
 const saveLocalTransactions = (transactions) => {
-  localStorage.setItem('transactions', JSON.stringify(transactions));
+  const storageKey = getStorageKey('transactions');
+  localStorage.setItem(storageKey, JSON.stringify(transactions));
 };
 
-// Check if we're in demo mode
 const isDemoMode = () => {
   return import.meta.env.VITE_DEMO_MODE === 'true' || true;
 };
@@ -203,10 +224,16 @@ const transactionSlice = createSlice({
       state.pagination.totalItems = filtered.length;
       state.pagination.totalPages = Math.ceil(filtered.length / state.pagination.itemsPerPage);
     },
+    // ✅ Clear transactions for current user (on logout)
+    clearTransactions: (state) => {
+      state.items = [];
+      state.filteredItems = [];
+      state.pagination.totalItems = 0;
+      state.pagination.totalPages = 0;
+    },
   },
   extraReducers: (builder) => {
     builder
-      // Fetch
       .addCase(fetchTransactions.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -220,12 +247,10 @@ const transactionSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload || 'Failed to fetch transactions';
       })
-      // Add
       .addCase(addTransaction.fulfilled, (state, action) => {
         state.items = [action.payload.transaction, ...state.items];
         transactionSlice.caseReducers.applyFilters(state);
       })
-      // Update
       .addCase(updateTransaction.fulfilled, (state, action) => {
         const index = state.items.findIndex(t => t.id === action.payload.transaction.id);
         if (index !== -1) {
@@ -233,7 +258,6 @@ const transactionSlice = createSlice({
         }
         transactionSlice.caseReducers.applyFilters(state);
       })
-      // Delete
       .addCase(deleteTransaction.fulfilled, (state, action) => {
         state.items = state.items.filter(t => t.id !== action.payload.id);
         transactionSlice.caseReducers.applyFilters(state);
@@ -241,7 +265,14 @@ const transactionSlice = createSlice({
   },
 });
 
-export const { setFilter, clearFilters, setPage, setItemsPerPage, applyFilters } = transactionSlice.actions;
+export const { 
+  setFilter, 
+  clearFilters, 
+  setPage, 
+  setItemsPerPage, 
+  applyFilters,
+  clearTransactions 
+} = transactionSlice.actions;
 
 export const selectTransactions = (state) => state.transactions;
 export const selectFilteredTransactions = (state) => state.transactions.filteredItems;

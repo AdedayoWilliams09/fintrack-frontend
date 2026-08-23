@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/BudgetPage.jsx
-// COMPLETE FIXED VERSION - No infinite loading loop
+// COMPLETE FIXED - Monthly target shows total category budgets
 
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -19,6 +19,7 @@ import {
   selectError,
 } from '../store/budgetSlice';
 import { selectFilteredTransactions } from '../store/transactionSlice';
+import { selectUser } from '../store/authSlice';
 
 const BudgetPage = () => {
   const dispatch = useDispatch();
@@ -26,55 +27,99 @@ const BudgetPage = () => {
   const isLoading = useSelector(selectIsLoading);
   const error = useSelector(selectError);
   const transactions = useSelector(selectFilteredTransactions);
+  const user = useSelector(selectUser);
   
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currencySymbol, setCurrencySymbol] = useState('$');
+  const [currencyCode, setCurrencyCode] = useState('USD');
   const [defaultBudget, setDefaultBudget] = useState(0);
   const [onboardingIncome, setOnboardingIncome] = useState(0);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
-  // ✅ FIXED: Only fetch once on mount, not on every change
+  // ✅ FIXED: Get currency from user object FIRST, then onboarding
+  useEffect(() => {
+    const getCurrencyData = () => {
+      let currency = 'USD';
+      
+      // 1. Try user object first (most reliable - updated by profile)
+      if (user?.currency) {
+        currency = user.currency;
+        console.log('✅ Using currency from user:', currency);
+      } else {
+        // 2. Try onboarding data
+        try {
+          const onboarding = localStorage.getItem('onboardingData');
+          if (onboarding) {
+            const data = JSON.parse(onboarding);
+            if (data.profile?.currency) {
+              currency = data.profile.currency;
+              console.log('✅ Using currency from onboarding:', currency);
+            }
+          }
+        } catch (e) {}
+        
+        // 3. Try user-specific onboarding
+        if (currency === 'USD' && user?.id) {
+          try {
+            const onboarding = localStorage.getItem(`onboardingData_${user.id}`);
+            if (onboarding) {
+              const data = JSON.parse(onboarding);
+              if (data.profile?.currency) {
+                currency = data.profile.currency;
+                console.log('✅ Using currency from user-specific onboarding:', currency);
+              }
+            }
+          } catch (e) {}
+        }
+      }
+      
+      // Get budget data
+      try {
+        const onboarding = localStorage.getItem('onboardingData');
+        if (onboarding) {
+          const data = JSON.parse(onboarding);
+          setDefaultBudget(data.budget?.monthlyBudget || 0);
+          
+          const income = data.income?.incomeSources?.reduce(
+            (sum, source) => sum + Number(source.amount || 0), 0
+          ) || 0;
+          setOnboardingIncome(income);
+        }
+      } catch (e) {
+        setDefaultBudget(0);
+        setOnboardingIncome(0);
+      }
+      
+      // Currency symbols
+      const symbols = {
+        'USD': '$',
+        'EUR': '€',
+        'GBP': '£',
+        'NGN': '₦',
+        'KES': 'KSh',
+        'ZAR': 'R',
+        'CAD': 'CA$',
+        'AUD': 'AU$',
+        'JPY': '¥',
+        'INR': '₹',
+      };
+      
+      setCurrencyCode(currency);
+      setCurrencySymbol(symbols[currency] || '$');
+    };
+    
+    getCurrencyData();
+  }, [user]);
+
+  // ✅ Fetch budgets only once on mount
   useEffect(() => {
     if (isInitialLoad) {
       dispatch(fetchBudgets());
       setIsInitialLoad(false);
     }
   }, [dispatch, isInitialLoad]);
-
-  // Get currency and onboarding data
-  useEffect(() => {
-    const onboarding = localStorage.getItem('onboardingData');
-    if (onboarding) {
-      try {
-        const data = JSON.parse(onboarding);
-        const symbols = {
-          'USD': '$',
-          'EUR': '€',
-          'GBP': '£',
-          'NGN': '₦',
-          'KES': 'KSh',
-          'ZAR': 'R',
-          'CAD': 'CA$',
-          'AUD': 'AU$',
-          'JPY': '¥',
-          'INR': '₹',
-        };
-        setCurrencySymbol(symbols[data.profile?.currency] || '$');
-        setDefaultBudget(data.budget?.monthlyBudget || 0);
-        
-        const income = data.income?.incomeSources?.reduce(
-          (sum, source) => sum + Number(source.amount || 0), 0
-        ) || 0;
-        setOnboardingIncome(income);
-      } catch (e) {
-        setCurrencySymbol('$');
-        setDefaultBudget(0);
-        setOnboardingIncome(0);
-      }
-    }
-  }, []);
 
   const getSpentForCategory = (category) => {
     return transactions
@@ -149,7 +194,10 @@ const BudgetPage = () => {
   const approachingBudget = budgetsWithSpent.filter(b => b.spent >= b.amount * 0.7 && b.spent <= b.amount);
   
   const totalSpentAll = budgetsWithSpent.reduce((sum, b) => sum + b.spent, 0);
-  const monthlyTarget = defaultBudget || 0;
+  
+  // ✅ FIXED: Monthly target should show total category budgets, not just defaultBudget
+  const monthlyTarget = totalCategoryBudgets > 0 ? totalCategoryBudgets : defaultBudget;
+  
   const existingCategories = budgets.map(b => b.category);
 
   // ✅ Only show loading on initial load
@@ -178,9 +226,14 @@ const BudgetPage = () => {
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-            <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
-              Budgets
-            </h1>
+            <div>
+              <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
+                Budgets
+              </h1>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Currency: {currencyCode} ({currencySymbol})
+              </p>
+            </div>
             <Button variant="primary" onClick={handleAddBudget}>
               <FiPlus className="w-4 h-4 mr-1" />
               Add Budget
@@ -444,6 +497,7 @@ const BudgetPage = () => {
             isSubmitting={isSubmitting}
             defaultBudget={defaultBudget}
             existingCategories={existingCategories}
+            currencySymbol={currencySymbol}
           />
         </div>
       </DashboardLayout>

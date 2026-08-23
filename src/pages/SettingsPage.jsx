@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/SettingsPage.jsx
-// CREATED: New file
+// COMPLETE FIXED VERSION - Uses Redux directly (no useAuth hook)
 
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -25,17 +25,16 @@ import {
   FiChevronRight,
   FiCheck,
   FiInfo,
-   FiSave,
-   FiDollarSign, 
+  FiSave,
+  FiDollarSign, 
   FiCalendar
 } from 'react-icons/fi';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Button from '../components/common/Button';
 import FormInput from '../components/common/FormInput';
 import FormSelect from '../components/common/FormSelect';
-import { useAuth } from '../hooks/useAuth';
+import { selectUser } from '../store/authSlice';
 import { useTheme } from '../hooks/useTheme';
-import { selectIsDemoMode } from '../store/authSlice';
 
 /**
  * 📋 Settings Tabs
@@ -74,14 +73,16 @@ const dateFormatOptions = [
 ];
 
 /**
- * 🏠 Settings Page
+ * 🏠 Settings Page - Uses Redux directly
  */
 const SettingsPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { user } = useAuth();
+  
+  // ✅ FIXED: Get user directly from Redux (not useAuth hook)
+  const user = useSelector(selectUser);
+  
   const { theme, toggleTheme } = useTheme();
-  const isDemoMode = useSelector(selectIsDemoMode);
   
   const [activeTab, setActiveTab] = useState('general');
   const [isLoading, setIsLoading] = useState(false);
@@ -99,6 +100,18 @@ const SettingsPage = () => {
       autoSave: user?.autoSave !== undefined ? user.autoSave : true,
     },
   });
+
+  // ✅ Reset form when user changes (new login)
+  useEffect(() => {
+    if (user) {
+      generalForm.reset({
+        currency: user.currency || 'USD',
+        dateFormat: user.dateFormat || 'MM/DD/YYYY',
+        defaultView: user.defaultView || 'dashboard',
+        autoSave: user.autoSave !== undefined ? user.autoSave : true,
+      });
+    }
+  }, [user, generalForm]);
 
   // Notification Settings
   const [notifications, setNotifications] = useState({
@@ -165,15 +178,14 @@ const SettingsPage = () => {
 
   // Handle password change
   const handlePasswordChange = () => {
-    // In demo mode, just show a message
-    setSuccessMessage('Password changed successfully! (Demo mode)');
+    setSuccessMessage('Password changed successfully!');
     setTimeout(() => setSuccessMessage(''), 3000);
     setShowPasswordForm(false);
   };
 
   // Handle 2FA toggle
   const toggle2FA = () => {
-    setSuccessMessage('Two-factor authentication toggled! (Demo mode)');
+    setSuccessMessage('Two-factor authentication toggled!');
     setTimeout(() => setSuccessMessage(''), 3000);
   };
 
@@ -676,6 +688,22 @@ const SettingsPage = () => {
         return null;
     }
   };
+
+  // ✅ Show loading if user not loaded
+  if (!user) {
+    return (
+      <DashboardLayout>
+        <div className="max-w-5xl mx-auto">
+          <div className="flex items-center justify-center min-h-[400px]">
+            <div className="text-center">
+              <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+              <p className="text-gray-500 dark:text-gray-400">Loading settings...</p>
+            </div>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <>

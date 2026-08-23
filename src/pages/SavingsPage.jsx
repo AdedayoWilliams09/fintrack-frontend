@@ -1,5 +1,5 @@
 // FILE: frontend/src/pages/SavingsPage.jsx
-// CREATED: New file
+// COMPLETE FIXED - Proper loading state handling
 
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -17,15 +17,15 @@ import {
   deleteSavings,
   contributeToSavings,
   selectSavings,
-  selectIsLoading,
-  selectError,
+  selectSavingsLoading,
+  selectSavingsError,
 } from '../store/savingsSlice';
 
 const SavingsPage = () => {
   const dispatch = useDispatch();
   const savings = useSelector(selectSavings);
-  const isLoading = useSelector(selectIsLoading);
-  const error = useSelector(selectError);
+  const isLoading = useSelector(selectSavingsLoading);
+  const error = useSelector(selectSavingsError);
   
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isContributionOpen, setIsContributionOpen] = useState(false);
@@ -34,11 +34,19 @@ const SavingsPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currencySymbol, setCurrencySymbol] = useState('$');
 
+  // ✅ FIXED: Fetch savings only once on mount
   useEffect(() => {
-    if (savings.length === 0) {
+    dispatch(fetchSavings());
+  }, [dispatch]);
+
+  // ✅ Listen for storage changes (when another tab updates)
+  useEffect(() => {
+    const handleStorageChange = () => {
       dispatch(fetchSavings());
-    }
-  }, [dispatch, savings]);
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [dispatch]);
 
   // Get currency from localStorage
   useEffect(() => {
@@ -135,7 +143,8 @@ const SavingsPage = () => {
   const overallProgress = totalTarget > 0 ? (totalSaved / totalTarget) * 100 : 0;
   const completedGoals = savings.filter(g => g.saved >= g.target).length;
 
-  if (isLoading) {
+  // ✅ Show loading state
+  if (isLoading && savings.length === 0) {
     return (
       <DashboardLayout>
         <div className="max-w-7xl mx-auto">
@@ -203,6 +212,12 @@ const SavingsPage = () => {
           {error && (
             <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
               <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+              <button
+                onClick={() => dispatch(fetchSavings())}
+                className="mt-2 text-sm text-red-700 dark:text-red-300 underline hover:no-underline"
+              >
+                Try again
+              </button>
             </div>
           )}
 
